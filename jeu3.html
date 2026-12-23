@@ -13,20 +13,27 @@
     body {
       margin: 0;
       height: 100vh;
-      padding: 2vh 2vw;
+      overflow: hidden;
+      padding: 2vh 3vw 3vh;
       display: flex;
       flex-direction: column;
-      gap: 2vh;
+      gap: 2.5vh;
       color: white;
       font-family: "Fredoka", Arial, sans-serif;
-      background: linear-gradient(135deg, #171735 0%, #2a2a5e 100%);
+      background:
+        radial-gradient(ellipse at 10% 0%, rgba(255, 207, 74, 0.25), transparent 45%),
+        radial-gradient(ellipse at 90% 0%, rgba(255, 207, 74, 0.25), transparent 45%),
+        linear-gradient(135deg, #171735 0%, #2a2a5e 100%);
     }
 
     h1 {
       margin: 0;
       text-align: center;
-      font-size: 5vh;
+      font-size: 5.5vh;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
       color: #ffcf4a;
+      text-shadow: 0 4px 0 #09091d, 0 0 25px rgba(255, 207, 74, 0.7);
     }
 
     #grille {
@@ -35,27 +42,70 @@
       display: grid;
       grid-template-columns: repeat(6, minmax(0, 1fr));
       grid-template-rows: repeat(6, minmax(0, 1fr));
-      gap: 1.2vh;
+      gap: 1.6vh;
+      padding: 2vh;
+      border: 3px solid #ffcf4a;
+      border-radius: 28px;
+      background: rgba(9, 9, 29, 0.55);
+      box-shadow: 0 0 35px rgba(255, 207, 74, 0.35), inset 0 0 40px #09091d;
     }
 
     .case {
+      position: relative;
+      overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 8px;
       text-align: center;
       font-size: 1.5vw;
-      font-weight: 500;
-      border: 3px solid #ffcf4a;
+      font-weight: 700;
+      line-height: 1.2;
+      text-shadow: 2px 2px 0 #09091d;
+      border: 2px solid rgba(255, 207, 74, 0.8);
       border-radius: 16px;
-      background: rgba(37, 37, 77, 0.9);
-      box-shadow: 0 0 12px rgba(255, 207, 74, 0.25);
+      background: linear-gradient(160deg, #44448a 0%, #25254d 55%, #171735 100%);
+      box-shadow: 0 6px 0 #09091d, inset 0 2px 0 rgba(255, 255, 255, 0.25);
+      transition: transform 0.2s, box-shadow 0.2s;
+      animation: apparition 0.5s backwards;
+    }
+
+    .case:hover {
+      transform: translateY(-4px) scale(1.03);
+      box-shadow: 0 10px 0 #09091d, 0 0 22px #ffcf4a;
+    }
+
+    /* Reflet qui traverse les cases */
+    .case::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.18) 50%, transparent 65%);
+      transform: translateX(-100%);
+      animation: reflet 5s infinite;
+      animation-delay: inherit;
+    }
+
+    .numero {
+      position: absolute;
+      top: 6px;
+      left: 10px;
+      font-size: 0.9vw;
+      color: #ffcf4a;
+    }
+
+    @keyframes apparition {
+      from { opacity: 0; transform: scale(0.5); }
+    }
+
+    @keyframes reflet {
+      30%, 100% { transform: translateX(100%); }
     }
   </style>
 </head>
 
 <body>
-  <h1>🏆 Le Grand Concours des Animateurs 🏆</h1>
+  <h1>★ Le Grand Concours ★</h1>
   <div id="grille"></div>
 
   <script>
@@ -65,15 +115,16 @@
       "Vikings", "Le Seigneur des anneaux", "Black Clover", "Culture générale"
     ];
 
-    // Chaque thème 3 fois, puis mélange aléatoire
     const cases = [...themes, ...themes, ...themes];
     for (let i = cases.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [cases[i], cases[j]] = [cases[j], cases[i]];
     }
 
-    document.getElementById("grille").innerHTML =
-      cases.map(theme => `<div class="case">${theme}</div>`).join("");
+    document.getElementById("grille").innerHTML = cases.map((theme, i) =>
+      `<div class="case" style="animation-delay:${i * 40}ms">
+         <span class="numero">${i + 1}</span>${theme}
+       </div>`).join("");
   </script>
 </body>
 </html>
