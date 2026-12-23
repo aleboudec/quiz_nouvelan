@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>La finale</title>
+  <title>Le Grand Concours</title>
 
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
 
@@ -53,12 +53,15 @@
     .case {
       position: relative;
       overflow: hidden;
+      min-height: 0;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
+      gap: 0.6vh;
       padding: 8px;
       text-align: center;
-      font-size: 1.5vw;
+      font-size: 1.2vw;
       font-weight: 700;
       line-height: 1.2;
       text-shadow: 2px 2px 0 #09091d;
@@ -86,12 +89,21 @@
       animation-delay: inherit;
     }
 
-    .numero {
-      position: absolute;
-      top: 6px;
-      left: 10px;
-      font-size: 0.9vw;
-      color: #ffcf4a;
+    .visuel {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 5vh;
+    }
+
+    .visuel img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 10px;
     }
 
     @keyframes apparition {
@@ -109,21 +121,35 @@
   <div id="grille"></div>
 
   <script>
+    // [nom affiché, nom du fichier image, emoji de secours]
     const themes = [
-      "Step Up 3", "Gladiator", "Outlander", "Dragons",
-      "Ocean's Eleven", "La Cité de la peur", "Scary Movie 1", "Le Roi Lion",
-      "Vikings", "Le Seigneur des anneaux", "Black Clover", "Culture générale"
+      ["Step Up 3", "stepup", "💃"],
+      ["Gladiator", "gladiator", "⚔️"],
+      ["Outlander", "outlander", "🏴󠁧󠁢󠁳󠁣󠁴󠁿"],
+      ["Dragons", "dragons", "🐉"],
+      ["Ocean's Eleven", "oceans", "🎰"],
+      ["La Cité de la peur", "citedelapeur", "🔪"],
+      ["Scary Movie 1", "scarymovie", "👻"],
+      ["Le Roi Lion", "roilion", "🦁"],
+      ["Vikings", "vikings", "🪓"],
+      ["Le Seigneur des anneaux", "anneaux", "💍"],
+      ["Black Clover", "blackclover", "🍀"],
+      ["Culture générale", "culture", "🧠"]
     ];
 
+    // Chaque thème 3 fois, puis mélange aléatoire
     const cases = [...themes, ...themes, ...themes];
     for (let i = cases.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [cases[i], cases[j]] = [cases[j], cases[i]];
     }
 
-    document.getElementById("grille").innerHTML = cases.map((theme, i) =>
+    document.getElementById("grille").innerHTML = cases.map(([nom, image, emoji], i) =>
       `<div class="case" style="animation-delay:${i * 40}ms">
-         <span class="numero">${i + 1}</span>${theme}
+         <div class="visuel">
+           <img src="images/${image}.jpg" alt="" onerror="this.replaceWith('${emoji}')">
+         </div>
+         <span>${nom}</span>
        </div>`).join("");
   </script>
 </body>
