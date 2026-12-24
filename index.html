@@ -512,7 +512,7 @@
   </main>
 
   <!-- Le fichier intro.wav doit être dans le même dossier que index.html -->
-  <audio id="sonIntroPublic" src="intro.wav" preload="auto"></audio>
+  <audio id="sonIntroPublic" src="musique_intro.wav" preload="auto"></audio>
 
   <button id="activer-son" type="button">🔊 Activer le son</button>
 
@@ -568,7 +568,7 @@
     // Quand la régie lance le jeu 1, l'écran se redirige vers jeu1.html
     onValue(ref(db, "partie/etat"), (snapshot) => {
       if (snapshot.val() === "jeu_1_lance") {
-        window.location.href = "jeu1.html";
+        window.location.href = "jeu1/jeu1.html";
       }
     });
 
@@ -601,7 +601,7 @@
     );
 
     // Le QR code et le lien pointent vers jeu.html, dans le même dossier.
-    const urlJeu = new URL("jeu.html", window.location.href).href;
+    const urlJeu = new URL("accueil_joueur.html", window.location.href).href;
 
     document.getElementById("lien-jeu").href = urlJeu;
 
