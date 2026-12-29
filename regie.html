@@ -833,6 +833,19 @@
         boutonClassement.disabled = false;
       }
     });
+
+    // Fin du jeu 1 : passage automatique à la page des scores.
+onValue(ref(db, "partie/jeu1/phase"), async (snapshot) => {
+  if (snapshot.val() === "fin") {
+    await update(ref(db), { "partie/etat": "attente", "partie/jeu1": null });
+    statut.textContent = "Jeu 1 terminé : scores affichés. Tu peux lancer le jeu 2.";
+  }
+});
+
+document.getElementById("jeu-2").addEventListener("click", async () => {
+  await set(ref(db, "partie/etat"), "jeu_2_lance");
+  statut.textContent = "Jeu 2 lancé !";
+});
   </script>
 </body>
 </html>
