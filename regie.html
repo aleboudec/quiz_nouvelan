@@ -503,15 +503,11 @@
     let equipesAffichees = false;
 
     function majBoutonEquipes() {
-      if (equipesAffichees) {
-        texteEquipes.textContent = "Masquer les équipes";
-        aideEquipes.textContent = "Cacher les équipes de l’écran public";
-        iconeEquipes.textContent = "🙈";
-      } else {
-        texteEquipes.textContent = "Affichage des équipes";
-        aideEquipes.textContent = "Montrer les équipes sur l’écran public";
-        iconeEquipes.textContent = "👥";
-      }
+      texteEquipes.textContent = equipesAffichees ? "Masquer les équipes" : "Création / affichage des équipes";
+      aideEquipes.textContent = equipesAffichees
+        ? "Cacher les équipes de l’écran public"
+        : "Équipes de 4 joueurs maximum";
+      iconeEquipes.textContent = equipesAffichees ? "🙈" : "👥";
     }
 
     function reinitialiserBoutonEquipes() {
@@ -519,82 +515,77 @@
       majBoutonEquipes();
     }
 
+    // Le bouton suit l'état réel, même après un rechargement.
+    onValue(ref(db, "partie/modeEquipes"), (snapshot) => {
+      equipesAffichees = snapshot.val() === true;
+      majBoutonEquipes();
+    });
+
     document.getElementById("creation-equipes").addEventListener("click", async (event) => {
       const bouton = event.currentTarget;
       bouton.disabled = true;
-
       try {
-        const snapshot = await get(ref(db, "partie/equipes"));
-        if (snapshot.val() == null) {
-          statut.textContent = "Création des équipes en cours…";
+        const equipesExistantes = (await get(ref(db, "partie/equipes"))).val() || {};
+        const inscrits = (await get(ref(db, "joueurs"))).val() || {};
 
-          const donneesJoueurs = (await get(ref(db, "joueurs"))).val() || {};
-          const joueurs = Object.entries(donneesJoueurs)
-            .filter(([, joueur]) => joueur && joueur.pseudo && !joueur.bloque)
-            .map(([id, joueur]) => ({ id, pseudo: joueur.pseudo }));
+        // Au moins une équipe contient un joueur encore inscrit ?
+        const equipesValides = Object.values(equipesExistantes).some((equipe) =>
+          Object.keys(equipe?.joueurs || {}).some((id) => inscrits[id]?.pseudo));
 
-          if (joueurs.length === 0) {
-            statut.textContent = "Aucun joueur débloqué n’est disponible pour créer les équipes.";
-            return;
-          }
-
-          for (let i = joueurs.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [joueurs[i], joueurs[j]] = [joueurs[j], joueurs[i]];
-          }
-
-          const nombreEquipes = Math.ceil(joueurs.length / 4);
-          const equipes = {};
-
-          for (let i = 1; i <= nombreEquipes; i++) {
-            equipes[`equipe${i}`] = { nom: `Équipe ${i}`, joueurs: {} };
-          }
-
-          joueurs.forEach((joueur, index) => {
-            const numeroEquipe = (index % nombreEquipes) + 1;
-            equipes[`equipe${numeroEquipe}`].joueurs[joueur.id] = { pseudo: joueur.pseudo };
-          });
-
-          await set(ref(db, "partie/equipes"), equipes);
-          await set(ref(db, "partie/modeEquipes"), false);
-          reinitialiserBoutonEquipes();
-
-          statut.textContent = `${joueurs.length} joueur${joueurs.length > 1 ? "s" : ""} réparti${joueurs.length > 1 ? "s" : ""} dans ${nombreEquipes} équipe${nombreEquipes > 1 ? "s" : ""} 🎉`;
+        if (equipesValides) {
+          await set(ref(db, "partie/modeEquipes"), !equipesAffichees);
+          statut.textContent = equipesAffichees
+            ? "Les équipes sont affichées sur l’écran public 👥"
+            : "Les équipes sont masquées sur l’écran public.";
           return;
         }
 
-        equipesAffichees = !equipesAffichees;
-        await set(ref(db, "partie/modeEquipes"), equipesAffichees);
-        majBoutonEquipes();
-        statut.textContent = equipesAffichees
-          ? "Les équipes sont affichées sur l’écran public 👥"
-          : "Les équipes sont masquées sur l’écran public.";
+        const joueurs = Object.entries(inscrits)
+          .filter(([, j]) => j && j.pseudo && !j.bloque)
+          .map(([id, j]) => ({ id, pseudo: j.pseudo }));
+
+        if (joueurs.length === 0) {
+          statut.textContent = "Aucun joueur débloqué disponible.";
+          return;
+        }
+
+        for (let i = joueurs.length - 1; i > 0; i--) {
+          const k = Math.floor(Math.random() * (i + 1));
+          [joueurs[i], joueurs[k]] = [joueurs[k], joueurs[i]];
+        }
+
+        const nombre = Math.ceil(joueurs.length / 4);
+        const equipes = {};
+        for (let i = 1; i <= nombre; i++) {
+          equipes[`equipe${i}`] = { nom: `Équipe ${i}`, joueurs: {} };
+        }
+        joueurs.forEach((j, index) => {
+          equipes[`equipe${(index % nombre) + 1}`].joueurs[j.id] = { pseudo: j.pseudo };
+        });
+
+        await update(ref(db), { "partie/equipes": equipes, "partie/modeEquipes": false });
+        statut.textContent = `${nombre} équipe(s) créée(s) 🎉 Reclique pour les afficher.`;
       } catch (error) {
         console.error("Erreur lors de la gestion des équipes :", error);
-        statut.textContent = "Impossible de gérer les équipes. Vérifie la connexion et les règles Firebase.";
+        statut.textContent = "Impossible de gérer les équipes.";
       } finally {
         bouton.disabled = false;
       }
     });
 
     // Supprime toutes les équipes.
-    document.getElementById("supprimer-equipes").addEventListener("click", async (event) => {
-      const bouton = event.currentTarget;
+    document.getElementById("supprimer-equipes").addEventListener("click", async () => {
       if (!confirm("Supprimer toutes les équipes ?")) return;
-      bouton.disabled = true;
       try {
         await update(ref(db), {
           "partie/equipes": null,
           "partie/modeEquipes": false,
-          "partie/jeu1": null
+          "partie/jeu1/equipeActive": null
         });
-        reinitialiserBoutonEquipes();
         statut.textContent = "Toutes les équipes ont été supprimées.";
-      } catch (e) {
-        console.error(e);
+      } catch (error) {
+        console.error(error);
         statut.textContent = "Impossible de supprimer les équipes.";
-      } finally {
-        bouton.disabled = false;
       }
     });
 
