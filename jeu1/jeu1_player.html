@@ -74,7 +74,8 @@
       transition: transform 0.1s ease, border-color 0.2s ease;
     }
 
-    .case-reponse:active { transform: scale(0.97); }
+    .case-reponse:disabled { cursor: default; }
+    .case-reponse:not(:disabled):active { transform: scale(0.97); }
 
     .case-reponse.choisie {
       border-color: #ffcf4a;
@@ -108,7 +109,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
     import {
-      getDatabase, ref, get, set, onValue
+      getDatabase, ref, set, onValue
     } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js";
     import { QUESTIONS } from "./questions.js";
 
@@ -129,7 +130,6 @@
     const nomEquipe = document.getElementById("nom-equipe");
 
     const joueurId = localStorage.getItem("joueurId") || localStorage.getItem("idJoueur");
-    const cleEquipe = localStorage.getItem("equipeJoueur");
     nomEquipe.textContent = localStorage.getItem("nomEquipe")
       ? `Bonne chance à l'équipe ${localStorage.getItem("nomEquipe")} 💪`
       : "";
@@ -137,141 +137,76 @@
     // Retour à l'accueil si la régie quitte le jeu.
     onValue(ref(db, "partie/etat"), (snapshot) => {
       if (snapshot.val() !== "jeu_1_lance") {
-        window.location.href = "jeu.html";
+        window.location.href = "../jeu.html";
       }
     });
 
-    let questionCourante = null;
-    let choixFait = null;
+    // Affiche l'état du jeu selon la phase envoyée par la régie.
+    onValue(ref(db, "partie/jeu1"), (snapshot) => {
+      const d = snapshot.val();
+      const texte = (t) => { zoneJeu.innerHTML = `<p id="resultat">${t}</p>`; };
 
-    // Écoute la question courante + la révélation.
-    onValue(ref(db, "partie/jeu1"), async (snapshot) => {
-      const donnees = snapshot.val();
-      if (!donnees || donnees.questionIndex == null) {
-        zoneJeu.innerHTML = `<p id="resultat">En attente de la question… ⏳</p>`;
-        return;
+      if (!d?.phase) return texte("En attente… ⏳");
+      if (d.phase === "fin") return texte("C'est fini ! 🎉 Merci d'avoir joué !");
+      if (d.phase === "score") return texte(`${d.nomEquipe} : ${d.points} points sur 10 🎉`);
+
+      const moi = d.representant === joueurId;
+      if (d.phase === "pret") {
+        return texte(moi
+          ? "C'est toi qui réponds, prépare-toi ! 💪"
+          : `${d.pseudo} répond pour ${d.nomEquipe}`);
       }
 
-      const q = QUESTIONS[donnees.questionIndex];
-      if (!q) {
-        zoneJeu.innerHTML = `<p id="resultat">C'est fini ! 🎉 Merci d'avoir joué !</p>`;
-        return;
-      }
+      if (!moi) return texte(`${d.pseudo} est en train de jouer 👀`);
 
-      // Nouvelle question : on réinitialise le vote.
-      if (donnees.questionIndex !== questionCourante) {
-        questionCourante = donnees.questionIndex;
-        choixFait = null;
-      }
-
-      // Le vote déjà enregistré du joueur (au cas où il recharge la page).
-      if (choixFait == null && cleEquipe && joueurId) {
-        try {
-          const snapVote = await get(ref(db, `partie/jeu1/votes/${cleEquipe}/${joueurId}`));
-          const vote = snapVote.val();
-          if (vote && vote.question === donnees.questionIndex) choixFait = vote.choix;
-        } catch (e) { console.error(e); }
-      }
-
-      afficherQuestion(q, donnees.reponseAffichee);
-
-      // ⭐ Révélation : on vérifie le vote et on attribue les points.
-      if (donnees.reponseAffichee) {
-        await attribuerPoints(q, donnees.questionIndex);
-      }
+      afficherQuestion(d);
     });
 
-    // ====== ATTRIBUTION DES POINTS (+3 si bonne réponse) ======
-    async function attribuerPoints(q, indexQuestion) {
-      if (!cleEquipe || !joueurId || choixFait == null) return;
+    function afficherQuestion(d) {
+      const q = QUESTIONS[d.questionIndex];
+      if (!q) return;
 
-      // Garde-fou : on ne compte les points qu'UNE SEULE fois par joueur et par question.
-      try {
-        const snapDejaCompte = await get(
-          ref(db, `partie/jeu1/pointsComptes/${joueurId}`)
-        );
-        const dejaCompte = snapDejaCompte.val();
-        if (dejaCompte === indexQuestion) return; // Points déjà attribués → on ne refait rien.
+      const vote = d.vote?.question === d.questionIndex ? d.vote.choix : null;
 
-        if (choixFait === q.mytho) {
-          // Bonne réponse : +3 points pour l'équipe.
-          const snapScore = await get(ref(db, `partie/scores/${cleEquipe}/score`));
-          const scoreActuel = snapScore.val() || 0;
-          await set(ref(db, `partie/scores/${cleEquipe}/score`), scoreActuel + 3);
-          document.getElementById("resultat").textContent =
-            "🎉 Bravo ! +3 points pour ton équipe !";
-        } else {
-          document.getElementById("resultat").textContent =
-            "😵 Raté… peut-être la prochaine fois !";
-        }
+      zoneJeu.innerHTML = `
+        <div class="question-principale">${q.question || q.texte}</div>
+        <div id="zone-reponses"></div>
+        <p id="resultat"></p>`;
 
-        // On marque que les points de CE joueur pour CETTE question sont comptés.
-        await set(ref(db, `partie/jeu1/pointsComptes/${joueurId}`), indexQuestion);
-      } catch (error) {
-        console.error("Erreur d'attribution des points :", error);
-      }
-    }
-
-    function afficherQuestion(q, reponseAffichee) {
+      const zone = document.getElementById("zone-reponses");
+      const resultat = document.getElementById("resultat");
       const lettres = ["A", "B", "C", "D"];
 
-            // Affiche la vraie question de questions.js (avec une petite consigne en bonus).
-      const texteQuestion = `${q.question || q.texte}<br><small style="color:#ffcf4a; font-size:0.75em;">🔍 Quelle affirmation est le mytho ?</small>`;
+      q.affirmations.forEach((affirmation, i) => {
+        const bouton = document.createElement("button");
+        bouton.className = "case-reponse";
+        bouton.type = "button";
+        bouton.innerHTML = `<strong>${lettres[i]}.</strong> ${affirmation}`;
 
-      let html = `<div class="question-principale">${texteQuestion}</div><div id="zone-reponses">`;
-
-      q.affirmations.forEach((affirmation, index) => {
-        let classe = "case-reponse";
-        let action = "";
-        if (reponseAffichee) {
-          if (index === q.mytho) classe += " correcte";
-          else if (index === choixFait) classe += " fausse";
-        } else if (index === choixFait) {
-          classe += " choisie";
-        } else if (choixFait == null) {
-          action = ` data-index="${index}"`;
+        if (i === vote) bouton.classList.add("choisie");
+        if (d.reponseAffichee) {
+          if (i === q.mytho) bouton.classList.add("correcte");
+          else if (i === vote) bouton.classList.add("fausse");
         }
-        html += `<button class="${classe}"${action} type="button"><strong>${lettres[index]}.</strong> ${affirmation}</button>`;
+
+        bouton.disabled = vote !== null || d.reponseAffichee;
+        bouton.addEventListener("click", () => voter(i, d.questionIndex, resultat));
+        zone.append(bouton);
       });
 
-      html += `</div><p id="resultat">${message(reponseAffichee)}</p>`;
-      zoneJeu.innerHTML = html;
-
-      if (!reponseAffichee && choixFait == null) {
-        zoneJeu.querySelectorAll("[data-index]").forEach((bouton) => {
-          bouton.addEventListener("click", () => voter(Number(bouton.dataset.index)));
-        });
-      }
+      resultat.textContent = d.reponseAffichee
+        ? "La réponse est révélée sur l'écran ! 📺"
+        : vote !== null
+          ? "✅ Réponse envoyée ! En attente de la révélation…"
+          : `Question ${d.numero}/5 — touche la mytho selon toi ! 👆`;
     }
 
-    function message(reponseAffichee) {
-      if (reponseAffichee) return "La réponse est révélée sur l'écran ! 📺";
-      if (choixFait != null) return "✅ Réponse envoyée ! En attente de la révélation…";
-      return "Touche la mytho selon toi ! 👆";
-    }
-
-    async function voter(index) {
-      if (choixFait != null) return;
-      choixFait = index;
-
-      const q = QUESTIONS[questionCourante];
-      afficherQuestion(q, false);
-
-      if (!cleEquipe || !joueurId) {
-        document.getElementById("resultat").textContent =
-          "Impossible de voter : équipe inconnue. Reconnecte-toi depuis jeu.html.";
-        return;
-      }
-
+    async function voter(index, questionIndex, resultat) {
       try {
-        await set(ref(db, `partie/jeu1/votes/${cleEquipe}/${joueurId}`), {
-          choix: index,
-          question: questionCourante
-        });
+        await set(ref(db, "partie/jeu1/vote"), { choix: index, question: questionIndex });
       } catch (error) {
         console.error("Erreur d'envoi du vote :", error);
-        document.getElementById("resultat").textContent = "Erreur d'envoi. Réessaie !";
-        choixFait = null;
+        resultat.textContent = "Erreur d'envoi. Réessaie !";
       }
     }
   </script>
