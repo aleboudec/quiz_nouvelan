@@ -688,28 +688,34 @@
       }
     });
 
-       // Quitter le jeu : retour au menu des jeux et remise à zéro.
-    document.getElementById("quitter-jeu").addEventListener("click", async (event) => {
-      if (!confirm("Quitter le jeu 1 ? La progression (questions/réponses) sera remise à zéro.")) return;
-      const bouton = event.currentTarget;
-      bouton.disabled = true;
-      try {
-        // Remet l'état de la partie, du jeu 1 ET l'affichage des équipes à zéro.
-        await set(ref(db, "partie/etat"), "accueil");
-        await set(ref(db, "partie/jeu1"), null);
-        await set(ref(db, "partie/modeEquipes"), false); // 👈 cache les équipes sur l'écran public
-
-        // Retour au menu des 5 jeux.
-        controlesJeu1.style.display = "none";
-        menuJeux.style.display = "grid";
-        statut.textContent = "Tu as quitté le jeu 1. Choisis un autre jeu ! 👋";
-      } catch (e) {
-        console.error(e);
-        statut.textContent = "Impossible de quitter le jeu. Vérifie la connexion à Firebase.";
-      } finally {
-        bouton.disabled = false;
-      }
+      document.getElementById("quitter-jeu").addEventListener("click", async (event) => {
+  const bouton = event.currentTarget;
+  if (!confirm("Quitter le jeu 1 ? La progression sera remise à zéro.")) return;
+  bouton.disabled = true;
+  try {
+    // Tout est écrit en une seule fois
+    await update(ref(db), {
+      "partie/etat": "accueil",
+      "partie/affichage": "accueil",
+      "partie/jeu1": null,
+      "partie/modeEquipes": false
     });
+    reinitialiserBoutonEquipes();
+    statut.textContent = "Tu as quitté le jeu 1 👋";
+  } catch (e) {
+    console.error(e);
+    statut.textContent = "Erreur : " + e.message;
+  } finally {
+    bouton.disabled = false;
+  }
+});
+
+// Les boutons de la régie suivent l'état réel de la partie (même après un rechargement)
+onValue(ref(db, "partie/etat"), (snapshot) => {
+  const enJeu = snapshot.val() === "jeu_1_lance";
+  menuJeux.style.display = enJeu ? "none" : "grid";
+  controlesJeu1.style.display = enJeu ? "grid" : "none";
+});
 
     // Les autres jeux : placeholder pour l’instant.
     for (const numero of [2, 3]) {
