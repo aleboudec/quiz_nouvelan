@@ -584,23 +584,16 @@
       }
     });
 
-    // Supprime toutes les équipes.
-    document.getElementById("supprimer-equipes").addEventListener("click", async (event) => {
-      if (!confirm("Supprimer toutes les équipes ?")) return;
-      const bouton = event.currentTarget;
-      bouton.disabled = true;
-      try {
-        await set(ref(db, "partie/equipes"), null);
-        await set(ref(db, "partie/modeEquipes"), false);
-        reinitialiserBoutonEquipes();
-        statut.textContent = "Toutes les équipes ont été supprimées.";
-      } catch (error) {
-        console.error("Erreur lors de la suppression des équipes :", error);
-        statut.textContent = "Impossible de supprimer les équipes. Vérifie les règles Firebase.";
-      } finally {
-        bouton.disabled = false;
-      }
-    });
+   // Supprime toutes les équipes.
+auClic("supprimer-equipes", async () => {
+  if (!confirm("Supprimer toutes les équipes ?")) return;
+  await update(ref(db), {
+    "partie/equipes": null,
+    "partie/modeEquipes": false,
+    "partie/jeu1/equipeActive": null
+  });
+  statut.textContent = "Toutes les équipes ont été supprimées.";
+});
 
     // ====== JEU 1 : LE MYTHO-MÈTRE ======
     const menuJeux = document.getElementById("menu-jeux");
