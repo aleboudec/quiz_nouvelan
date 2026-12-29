@@ -24,7 +24,6 @@
       justify-content: center;
     }
 
-    /* ====== ZONE D'AFFICHAGE DES QUESTIONS ====== */
     #zone-question {
       display: grid;
       grid-template-columns: 1fr;
@@ -83,13 +82,39 @@
       text-align: center;
     }
 
-    .revelation small { color: #ffcf4a; display: block; margin-top: 10px; }
-
     .attente {
       padding: 30px;
       text-align: center;
       color: #d0d0e5;
       font-size: 1.6rem;
+    }
+
+    .carte-equipe {
+      padding: 40px;
+      border: 3px solid #ffcf4a;
+      border-radius: 22px;
+      background: rgba(20, 21, 57, 0.9);
+      text-align: center;
+      box-shadow: 0 0 30px rgba(255, 207, 74, 0.3);
+    }
+
+    .carte-equipe h2 {
+      margin: 0 0 16px;
+      color: #ffcf4a;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+    }
+
+    .carte-equipe p {
+      margin: 0;
+      font-size: clamp(1.4rem, 3vw, 2.2rem);
+    }
+
+    .carte-equipe strong { color: #ffcf4a; }
+
+    .score-final {
+      font-size: clamp(3rem, 8vw, 6rem);
+      font-weight: 700;
+      color: #55d98b;
     }
   </style>
 </head>
@@ -124,45 +149,70 @@
     // Retour à l'accueil si la régie quitte le jeu.
     onValue(ref(db, "partie/etat"), (snapshot) => {
       if (snapshot.val() !== "jeu_1_lance") {
-        window.location.href = "../../index.html";
+        window.location.href = "../index.html";
       }
     });
 
-    // Affiche la question courante et la révélation éventuelle.
+    // Affiche selon la phase : équipe prête, question, score ou fin.
     onValue(ref(db, "partie/jeu1"), (snapshot) => {
-      const donnees = snapshot.val();
-      if (!donnees || donnees.questionIndex == null) {
-        zoneQuestion.innerHTML = `<p class="attente">En attente de la première question… ⏳</p>`;
+      const d = snapshot.val();
+
+      if (!d || !d.phase) {
+        zoneQuestion.innerHTML = `<p class="attente">En attente de la première équipe… ⏳</p>`;
         return;
       }
 
-      const q = QUESTIONS[donnees.questionIndex];
-      if (!q) {
-        zoneQuestion.innerHTML = `<p class="attente">Fin des questions ! 🎉</p>`;
+      if (d.phase === "pret") {
+        zoneQuestion.innerHTML = `
+          <div class="carte-equipe">
+            <h2>${d.nomEquipe}</h2>
+            <p>👉 <strong>${d.pseudo}</strong> répond aux 5 questions !</p>
+          </div>`;
         return;
       }
 
-      const lettres = ["A", "B", "C", "D"];
+      if (d.phase === "score") {
+        zoneQuestion.innerHTML = `
+          <div class="carte-equipe">
+            <h2>${d.nomEquipe}</h2>
+            <p>Score de l’équipe</p>
+            <p class="score-final">${d.points} / 10</p>
+          </div>`;
+        return;
+      }
 
-      let html = `<div class="question-principale">${q.question || q.texte}</div>`;
-      html += `<div class="grille-reponses">`;
+      if (d.phase === "fin") {
+        zoneQuestion.innerHTML = `<p class="attente">Fin du Mytho-mètre ! Merci à tous 🎉</p>`;
+        return;
+      }
 
-      q.affirmations.forEach((affirmation, index) => {
-        let classe = "case-reponse";
-        if (donnees.reponseAffichee) {
-          if (index === q.mytho) classe += " correcte";
-          else classe += " fausse";
+      if (d.phase === "question") {
+        const q = QUESTIONS[d.questionIndex];
+        if (!q) {
+          zoneQuestion.innerHTML = `<p class="attente">Question introuvable 🤔</p>`;
+          return;
         }
-        html += `<div class="${classe}"><strong>${lettres[index]}.</strong> ${affirmation}</div>`;
-      });
 
-      html += `</div>`;
+        const lettres = ["A", "B", "C", "D"];
+        let html = `<div class="question-principale">${q.question || q.texte}</div>`;
+        html += `<div class="grille-reponses">`;
 
-            if (donnees.reponseAffichee) {
-        html += `<div class="revelation">🚨 La mytho était : <strong>« ${q.affirmations[q.mytho]} »</strong></div>`;
+        q.affirmations.forEach((affirmation, index) => {
+          let classe = "case-reponse";
+          if (d.reponseAffichee) {
+            classe += index === q.mytho ? " correcte" : " fausse";
+          }
+          html += `<div class="${classe}"><strong>${lettres[index]}.</strong> ${affirmation}</div>`;
+        });
+
+        html += `</div>`;
+
+        if (d.reponseAffichee) {
+          html += `<div class="revelation">🚨 La mytho était : <strong>« ${q.affirmations[q.mytho]} »</strong></div>`;
+        }
+
+        zoneQuestion.innerHTML = html;
       }
-
-      zoneQuestion.innerHTML = html;
     });
   </script>
 </body>
