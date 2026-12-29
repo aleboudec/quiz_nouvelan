@@ -212,7 +212,7 @@
         </button>
 
         <button class="bouton" id="gestion" type="button">
-          <span class="icone">🧑‍🤝‍🧑</span>
+          <span class="icone">🧑🤝🧑</span>
           <span class="texte-bouton">
             <strong>Gestion des joueurs</strong>
             <small>Bloquer, débloquer ou supprimer</small>
@@ -682,13 +682,13 @@
         : `Mauvaise réponse ou pas de vote. Total : ${points}/10.`;
     }
 
-    // Enregistre le score final de l'équipe dans partie/scores.
+    // Enregistre le score final de l'équipe dans partie/scores (champ "points").
     async function enregistrerScore(d) {
       const scoreRef = ref(db, `partie/scores/${d.equipeActive}`);
-      const actuel = (await get(scoreRef)).val()?.score || 0;
+      const actuel = (await get(scoreRef)).val()?.points || 0;
       await set(scoreRef, {
         nom: d.nomEquipe,
-        score: actuel + (d.points || 0)
+        points: actuel + (d.points || 0)
       });
     }
 
@@ -709,7 +709,7 @@
           } else if (d.numero < QUESTIONS_PAR_EQUIPE) {
             await poserQuestion(d, d.numero + 1);
           } else {
-            // Fin des 5 questions : affichage du score puis passage à l'équipe suivante.
+            // Fin des 5 questions : affichage du score puis enregistrement.
             await set(ref(db, "partie/jeu1/phase"), "score");
             await enregistrerScore(d);
             statut.textContent = `Score de ${d.nomEquipe} : ${d.points}/10 ✔️. Clique à nouveau pour l’équipe suivante.`;
@@ -765,9 +765,12 @@
       }
     });
 
-    document.getElementById("jeu-2").addEventListener("click", () => {
-      statut.textContent = "Le jeu 2 n’est pas encore prêt ! 😉";
+    // Lancement du jeu 2 (un seul listener).
+    document.getElementById("jeu-2").addEventListener("click", async () => {
+      await set(ref(db, "partie/etat"), "jeu_2_lance");
+      statut.textContent = "Jeu 2 lancé !";
     });
+
     document.getElementById("jeu-3").addEventListener("click", () => {
       statut.textContent = "Le jeu 3 n’est pas encore prêt ! 😉";
     });
@@ -799,6 +802,14 @@
       const enJeu = snapshot.val() === "jeu_1_lance";
       menuJeux.style.display = enJeu ? "none" : "grid";
       controlesJeu1.style.display = enJeu ? "grid" : "none";
+    });
+
+    // Fin du jeu 1 : passage automatique à la page des scores (attente.html).
+    onValue(ref(db, "partie/jeu1/phase"), async (snapshot) => {
+      if (snapshot.val() === "fin") {
+        await update(ref(db), { "partie/etat": "attente", "partie/jeu1": null });
+        statut.textContent = "Jeu 1 terminé : scores affichés. Tu peux lancer le jeu 2.";
+      }
     });
 
     // ====== CLASSEMENT ======
@@ -833,19 +844,6 @@
         boutonClassement.disabled = false;
       }
     });
-
-    // Fin du jeu 1 : passage automatique à la page des scores.
-onValue(ref(db, "partie/jeu1/phase"), async (snapshot) => {
-  if (snapshot.val() === "fin") {
-    await update(ref(db), { "partie/etat": "attente", "partie/jeu1": null });
-    statut.textContent = "Jeu 1 terminé : scores affichés. Tu peux lancer le jeu 2.";
-  }
-});
-
-document.getElementById("jeu-2").addEventListener("click", async () => {
-  await set(ref(db, "partie/etat"), "jeu_2_lance");
-  statut.textContent = "Jeu 2 lancé !";
-});
   </script>
 </body>
 </html>
