@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grand Concours</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; font-family: Arial, sans-serif; background: #171735; color: white; min-height: 100vh; }
+    h1 { text-align: center; color: #ffcf4a; font-size: 1.4rem; }
+    .msg { text-align: center; color: #c9c9df; margin-top: 40px; }
+    .liste { display: grid; gap: 10px; }
+    .btn { padding: 14px; border: 0; border-radius: 12px; background: #25254d; color: white; font-size: 1rem; text-align: left; }
+    .btn:disabled { opacity: 0.5; }
+    .grille { display: grid; gap: 8px; }
+    .case-jeu { aspect-ratio: 1; border-radius: 10px; background: #44448a; color: white; font-size: 1.1rem; font-weight: bold; border: 2px solid #ffcf4a; }
+    .case-jeu:disabled { opacity: 0.35; border-color: transparent; }
+    .vote-ok { color: #ffcf4a; text-align: center; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <h1>🏆 Grand Concours</h1>
+  <div id="contenu"><p class="msg">Chargement…</p></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
+    import { getDatabase, ref, get, set, onValue } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB-Hv3dU-vu8B0I0IAk3AUdIiqv1Ykmn4x8",
+      authDomain: "nouvelan-a256f.firebaseapp.com",
+      databaseURL: "https://nouvelan-a256f-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "nouvelan-a256f",
+      storageBucket: "nouvelan-a256f.firebasestorage.app",
+      messagingSenderId: "312028300581",
+      appId: "1:312028300581:web:f2f53dc6f57523dc5d06cc"
+    };
+    const db = getDatabase(initializeApp(firebaseConfig));
+
+    const THEMES = [
+      "Step Up 3", "Gladiator", "Outlander", "Dragons", "Ocean's Eleven", "La Cité de la peur",
+      "Scary Movie 1", "Le Roi Lion", "Vikings", "Le Seigneur des anneaux", "Black Clover", "Culture générale"
+    ];
+
+    // Identifiant du joueur connecté (même clé que accueil_joueur.html).
+    const joueurId = localStorage.getItem("joueurId");
+    const contenu = document.getElementById("contenu");
+
+    if (!joueurId) {
+      contenu.innerHTML = '<p class="msg">Connecte-toi d\'abord depuis l\'accueil.</p>';
+    }
+
+    onValue(ref(db, "partie/etat"), (snap) => {
+      if (snap.val() !== "jeu_3_lance") {
+        location.href = "index.html";
+      }
+    });
+
+    onValue(ref(db, "partie/jeu3"), (snap) => {
+      const d = snap.val();
+      if (!d || !joueurId) return;
+      const moi = d.joueurs?.[joueurId];
+
+      if (d.phase !== "tableau") {
+        // Phase de choix des thèmes.
+        if (moi?.theme !== undefined) {
+          contenu.innerHTML = `<p class="msg">✅ Tu as choisi : <strong>${THEMES[moi.theme]}</strong><br>En attente des autres joueurs…</p>`;
+          return;
+        }
+        const liste = document.createElement("div");
+        liste.className = "liste";
+        THEMES.forEach((nom, index) => {
+          const deja = Object.values(d.joueurs || {}).some(j => j.theme === index);
+          const b = document.createElement("button");
+          b.className = "btn";
+          b.textContent = nom;
+          b.disabled = deja;
+          b.addEventListener("click", () => choisirTheme(index));
+          liste.appendChild(b);
+        });
+        contenu.replaceChildren(liste);
+        return;
+      }
+
+      // Phase tableau.
+      const cases = d.cases || {};
+      const estMonTour = d.tour?.joueurId === joueurId;
+      const nb = Object.keys(cases).length;
+      const colonnes = Math.ceil(Math.sqrt(nb));
+      const grille = document.createElement("div");
+      grille.className = "grille";
+      grille.style.gridTemplateColumns = `repeat(${colonnes}, 1fr)`;
+
+      Object.entries(cases).forEach(([num, c]) => {
+        const b = document.createElement("button");
+        b.className = "case-jeu";
+        b.textContent = num;
+        b.disabled = !estMonTour || c.joue;
+        b.addEventListener("click", () => jouerCase(num));
+        grille.appendChild(b);
+      });
+
+      const message = document.createElement("p");
+      message.className = "msg";
+      message.textContent = estMonTour
+        ? "C'est ton tour : choisis une case !"
+        : `Tour de ${d.tour?.pseudo || "…"}`;
+
+      contenu.replaceChildren(message, grille);
+    });
+
+    async function choisirTheme(index) {
+      await set(ref(db, `partie/jeu3/joueurs/${joueurId}/theme`), index);
+    }
+
+    async function jouerCase(numero) {
+      await set(ref(db, `partie/jeu3/cases/${numero}/joue`), true);
+      await set(ref(db, "partie/jeu3/tour"), null);
+    }
+  </script>
+</body>
+</html>
