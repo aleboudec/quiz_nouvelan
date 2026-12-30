@@ -1002,8 +1002,8 @@
     const snap = await get(ref(db, "partie/jeu3/themesAffiches"));
     const nouvelEtat = snap.val() !== true;
     await set(ref(db, "partie/jeu3/themesAffiches"), nouvelEtat);
-    bouton.querySelector("strong").textContent = nouvelEtat ? "🙈 Cacher les thèmes" : "👁️ Afficher les thèmes";
-    statut.textContent = nouvelEtat ? "Thèmes affichés 👁️" : "Thèmes cachés 🙈";
+    bouton.querySelector("strong").textContent = nouvelEtat ? "Thèmes affichés 👁️" : "Thèmes cachés 🙈";
+    statut.textContent = nouvelEtat ? "🙈 Cacher les thèmes" : "👁️ Afficher les thèmes";
   } catch (error) {
     console.error(error);
     statut.textContent = "Erreur : " + error.message;
