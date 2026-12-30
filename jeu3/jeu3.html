@@ -66,13 +66,14 @@
     .case-arriere .equipe { font-size: 1.6vh; margin-top: 4px; }
 
     /* Thèmes cachés : on garde les numéros, on enlève thème et couleur */
-    #grille.themes-caches .case-arriere { background: #33336e; color: transparent; }
-    #grille.themes-caches .case-arriere .theme,
-    #grille.themes-caches .case-arriere .equipe { visibility: hidden; }
+    /* Thèmes cachés : seules les cases jouées révèlent leur contenu */
+    #grille.themes-caches .case:not(.joue) .case-arriere { background: #33336e; color: transparent; }
+    #grille.themes-caches .case:not(.joue) .case-arriere .theme,
+    #grille.themes-caches .case:not(.joue) .case-arriere .equipe { visibility: hidden; }
   </style>
 </head>
 <body>
-  <h1>★ Le Grand Concoursi ★</h1>
+  <h1>★ Le Grand Concoursa ★</h1>
   <div id="contenu"></div>
 
   <script type="module">
