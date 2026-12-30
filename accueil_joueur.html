@@ -114,6 +114,7 @@
   <main>
     <h1>Bienvenue au quiz ! 🎉</h1>
     <p>Entre ton pseudo pour rejoindre la partie.</p>
+    <p id="message-session" aria-live="polite" hidden></p>
 
     <form id="formulaire">
       <label for="pseudo">Ton pseudo</label>
@@ -162,6 +163,7 @@
     const bouton = document.getElementById("bouton");
     const message = document.getElementById("message");
     const carte = document.querySelector("main");
+    const statutSession = document.getElementById("message-session");
 
     const equipesConfig = [
       { nom: "Équipe des Lions", animal: "🦁", couleur: "#ff5555" },
@@ -173,6 +175,58 @@
     let joueurId = null;
     let arretEcouteEquipe = null;
     let arretEcouteLancement = null;
+
+    // Une identité déjà enregistrée est vérifiée dans Firebase avant de réafficher le formulaire.
+    const joueurIdEnregistre = localStorage.getItem("joueurId") || localStorage.getItem("idJoueur");
+    if (joueurIdEnregistre) {
+      formulaire.hidden = true;
+      statutSession.hidden = false;
+      statutSession.textContent = "Vérification de ta session…";
+      restaurerSessionJoueur(joueurIdEnregistre);
+    }
+
+    async function restaurerSessionJoueur(id) {
+      try {
+        const snapshot = await get(ref(db, `joueurs/${id}`));
+        const joueur = snapshot.val();
+
+        if (!joueur) {
+          effacerIdentiteEnregistree();
+          formulaire.hidden = false;
+          statutSession.hidden = true;
+          message.textContent = "Ton joueur n’existe plus dans cette partie. Entre à nouveau ton pseudo.";
+          return;
+        }
+
+        if (joueur.bloque) {
+          effacerIdentiteEnregistree();
+          formulaire.hidden = false;
+          statutSession.hidden = true;
+          message.textContent = "Ce joueur est bloqué par l’organisateur. 🚫";
+          return;
+        }
+
+        joueurId = id;
+        statutSession.hidden = false;
+        statutSession.textContent = `Content de te revoir ${joueur.pseudo || ""} !`;
+        localStorage.setItem("joueurId", id);
+        localStorage.setItem("idJoueur", id);
+        if (joueur.pseudo) localStorage.setItem("pseudoJoueur", joueur.pseudo);
+        ecouterEquipe();
+        ecouterLancement();
+      } catch (error) {
+        console.error("Erreur de vérification du joueur enregistré :", error);
+        formulaire.hidden = false;
+        statutSession.hidden = true;
+        message.textContent = "Impossible de vérifier ta session. Réessaie dans un instant.";
+      }
+    }
+
+    function effacerIdentiteEnregistree() {
+      ["joueurId", "idJoueur", "pseudoJoueur", "equipeJoueur", "couleurEquipe", "nomEquipe"]
+        .forEach((cle) => localStorage.removeItem(cle));
+      joueurId = null;
+    }
 
     formulaire.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -285,11 +339,14 @@
 
       arretEcouteLancement = onValue(ref(db, "partie/etat"), (snapshot) => {
         const etat = snapshot.val();
-        if (etat === "jeu_lance" || etat === "jeu_1_lance") {
+        // N’ouvrir le jeu 1 que pour son état explicite : évite les allers-retours
+        // avec la page de jeu quand la partie est en attente, à l’accueil ou au jeu 2.
+        if (etat === "jeu_1_lance") {
           window.location.href = "jeu1/jeu1_player.html";
         }
       });
     }
   </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"8607d2a720d14b038279025b2b5a82e5","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
