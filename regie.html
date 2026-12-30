@@ -885,13 +885,73 @@
       }
     });
 
-    document.getElementById("creer-tableau").addEventListener("click", async () => {
+   document.getElementById("creer-tableau").addEventListener("click", async (event) => {
+  const bouton = event.currentTarget;
+  bouton.disabled = true;
   try {
-    await update(ref(db, "partie/jeu3"), { phase: "tableau" });
-    statut.textContent = "Tableau créé 🧩";
+    const d = (await get(ref(db, "partie/jeu3"))).val() || {};
+    const joueurs = d.joueurs || {};
+    const equipes = (await get(ref(db, "partie/equipes"))).val() || {};
+    const scores = (await get(ref(db, "partie/scores"))).val() || {};
+
+    // Couleur et nom de l'équipe de chaque joueur
+    const couleurs = ["#ff5555", "#55aaff", "#55d98b", "#ff9d42"];
+    const infosJoueur = {};
+    Object.keys(equipes)
+      .sort((a, b) => Number(a.match(/\d+/)?.[0]||0) - Number(b.match(/\d+/)?.[0]||0))
+      .slice(0, 4)
+      .forEach((cle, index) => {
+        Object.keys(equipes[cle]?.joueurs || {}).forEach((id) => {
+          infosJoueur[id] = { equipe: NOMS_EQUIPES[index], couleur: couleurs[index], cle };
+        });
+      });
+
+    // Cases : 3 par joueur ayant choisi un thème
+    const choisis = Object.entries(joueurs).filter(([, j]) => j.theme !== undefined);
+    const cases = {};
+    let numero = 1;
+    choisis.forEach(([id, j]) => {
+      for (let k = 0; k < 3; k++) {
+        cases[numero] = {
+          theme: j.theme,
+          couleur: infosJoueur[id]?.couleur || "#44448a",
+          equipe: infosJoueur[id]?.equipe || "",
+          joueurId: id,
+          joue: false
+        };
+        numero++;
+      }
+    });
+
+    // Ordre des tours : équipes par score décroissant, puis chaque équipe à tour de rôle
+    const parEquipe = {};
+    choisis.forEach(([id, j]) => {
+      const cle = infosJoueur[id]?.cle || "inconnu";
+      (parEquipe[cle] ||= []).push({ id, pseudo: j.pseudo });
+    });
+    const ordreEquipes = Object.keys(parEquipe).sort(
+      (a, b) => (scores[b]?.points || 0) - (scores[a]?.points || 0));
+    const ordreTours = [];
+    const max = Math.max(...Object.values(parEquipe).map(l => l.length), 0);
+    for (let i = 0; i < max; i++) {
+      ordreEquipes.forEach((cle) => {
+        if (parEquipe[cle][i]) ordreTours.push(parEquipe[cle][i]);
+      });
+    }
+
+    await update(ref(db, "partie/jeu3"), {
+      phase: "tableau",
+      cases,
+      ordreTours,
+      indexTour: 0,
+      tour: { joueurId: ordreTours[0]?.id, pseudo: ordreTours[0]?.pseudo }
+    });
+    statut.textContent = "Tableau créé 🧩 — premier joueur : " + (ordreTours[0]?.pseudo || "—");
   } catch (error) {
     console.error(error);
     statut.textContent = "Erreur création tableau : " + error.message;
+  } finally {
+    bouton.disabled = false;
   }
 });
 
