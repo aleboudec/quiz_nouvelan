@@ -72,7 +72,7 @@
   </style>
 </head>
 <body>
-  <h1>★ Le Grand Concours ★</h1>
+  <h1>★ Le Grand Concoursu ★</h1>
   <div id="contenu"></div>
 
   <script type="module">
@@ -102,56 +102,55 @@
   });
 
   onValue(ref(db, "partie/jeu3"), (snap) => {
-    const d = snap.val();
-    if (!d) {
-      contenu.innerHTML = `<div class="attente"><p>En attente du lancement…</p></div>`;
-      return;
-    }
+  const d = snap.val();
+  if (!d) {
+    contenu.innerHTML = `<div class="attente"><p>En attente du lancement…</p></div>`;
+    return;
+  }
 
-    // Phase 1 : attente des choix, liste des joueurs avec coche.
-    if (d.phase !== "tableau") {
-      contenu.innerHTML = `
-        <div class="attente">
-          <p>En attente des choix des thèmes…</p>
-          <ul class="liste-joueurs">
-            ${Object.entries(d.joueurs || {}).map(([id, j]) => `
-              <li><span>${j.pseudo}</span><span class="coche">${j.theme !== undefined ? "✔" : ""}</span></li>
-            `).join("")}
-          </ul>
-        </div>`;
-      return;
-    }
+  // Phase 1 : choix des thèmes, liste des joueurs avec coche.
+  if (!d.cases) {
+    contenu.innerHTML = `
+      <div class="attente">
+        <p>En attente des choix des thèmes…</p>
+        <ul class="liste-joueurs">
+          ${Object.entries(d.joueurs || {}).map(([id, j]) => `
+            <li><span>${j.pseudo}</span><span class="coche">${j.theme !== undefined ? "✔" : ""}</span></li>
+          `).join("")}
+        </ul>
+      </div>`;
+    return;
+  }
 
-    // Phase 2 : tableau.
-    const cases = Object.entries(d.cases || {});
-    const nb = cases.length;
-    const colonnes = Math.ceil(Math.sqrt(nb));
-    const lignes = Math.ceil(nb / colonnes);
+  // Phase 2 : tableau (créé par la régie).
+  const cases = Object.entries(d.cases || {});
+  const nb = cases.length;
+  const colonnes = Math.ceil(Math.sqrt(nb));
+  const lignes = Math.ceil(nb / colonnes);
 
-    const grille = document.createElement("div");
-    grille.id = "grille";
-    grille.style.gridTemplateColumns = `repeat(${colonnes}, minmax(0, 1fr))`;
-    grille.style.gridTemplateRows = `repeat(${lignes}, minmax(0, 1fr))`;
+  const grille = document.createElement("div");
+  grille.id = "grille";
+  grille.style.gridTemplateColumns = `repeat(${colonnes}, minmax(0, 1fr))`;
+  grille.style.gridTemplateRows = `repeat(${lignes}, minmax(0, 1fr))`;
+  grille.classList.toggle("themes-caches", d.themesAffiches !== true);
 
-    // Les thèmes ne sont visibles que si la régie a cliqué « Afficher les thèmes ».
-    const affiche = d.themesAffiches === true;
-    grille.classList.toggle("themes-caches", !affiche);
-
-    grille.innerHTML = cases.map(([num, c]) => {
-      const nom = THEMES[c.theme] || "";
-      const couleur = c.couleur || "#44448a";
-      const joue = c.joue === true;
-      return `
-        <div class="case ${joue ? "joue" : ""}">
-          <div class="case-inner">
-            <div class="case-face case-avant">${num}</div>
-            <div class="case-face case-arriere" style="--couleur:${couleur}">
-              <span class="theme">${nom}</span>
-              <span class="equipe">${c.equipe || ""}</span>
-            </div>
+  grille.innerHTML = cases.map(([num, c]) => {
+    const nom = THEMES[c.theme] || "";
+    const couleur = c.couleur || "#44448a";
+    return `
+      <div class="case ${c.joue === true ? "joue" : ""}">
+        <div class="case-inner">
+          <div class="case-face case-avant">${num}</div>
+          <div class="case-face case-arriere" style="--couleur:${couleur}">
+            <span class="theme">${nom}</span>
+            <span class="equipe">${c.equipe || ""}</span>
           </div>
-        </div>`;
-    }).join("");
+        </div>
+      </div>`;
+  }).join("");
+
+  contenu.replaceChildren(grille);
+});
 
     contenu.replaceChildren(grille);
   });
