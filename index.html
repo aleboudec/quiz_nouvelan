@@ -572,6 +572,20 @@
       }
     });
 
+    // Quand la régie lance le jeu 1, l'écran se redirige vers jeu1.html
+    onValue(ref(db, "partie/etat"), (snapshot) => {
+      if (snapshot.val() === "jeu_2_lance") {
+        window.location.href = "jeu2/jeu2.html";
+      }
+    });
+
+     // Quand la régie lance le jeu 1, l'écran se redirige vers jeu1.html
+    onValue(ref(db, "partie/etat"), (snapshot) => {
+      if (snapshot.val() === "jeu_3_lance") {
+        window.location.href = "jeu3/jeu3.html";
+      }
+    });
+
     // La régie commande la musique via partie/introCommande.
     onValue(
       ref(db, "partie/introCommande"),
