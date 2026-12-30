@@ -114,8 +114,19 @@
     }
 
     async function jouerCase(numero) {
+      const d = (await get(ref(db, "partie/jeu3"))).val() || {};
+      const cases = d.cases || {};
+      const caseChoisie = cases[numero];
+      if (!caseChoisie || caseChoisie.joue) return;
+    
       await set(ref(db, `partie/jeu3/cases/${numero}/joue`), true);
-      await set(ref(db, "partie/jeu3/tour"), null);
+    
+      const suivant = ((d.indexTour || 0) + 1) % (d.ordreTours?.length || 1);
+      const prochain = d.ordreTours?.[suivant];
+      await update(ref(db, "partie/jeu3"), {
+        indexTour: suivant,
+        tour: { joueurId: prochain?.id, pseudo: prochain?.pseudo }
+      });
     }
   </script>
 </body>
