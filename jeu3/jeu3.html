@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Le Grand Concours</title>
+  <title>Le Grand Concour</title>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; }
@@ -135,12 +135,13 @@
     grille.style.gridTemplateRows = `repeat(${lignes}, minmax(0, 1fr))`;
 
     const affiche = d.themesAffiches === true;
+    grille.classList.toggle("themes-caches", !affiche);
     grille.innerHTML = cases.map(([num, c]) => {
       const nom = THEMES[c.theme] || "";
       const couleur = c.couleur || "#44448a";
       const joue = c.joue === true;
       return `
-        <div class="case ${joue ? "joue" : ""} ${affiche ? "" : "cache"}">
+        <div class="case ${joue ? "joue" : ""}">
           <div class="case-inner">
             <div class="case-face case-avant">${num}</div>
             <div class="case-face case-arriere" style="--couleur:${couleur}">
