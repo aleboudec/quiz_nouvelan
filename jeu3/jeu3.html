@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Le Grand Concour</title>
+  <title>Le Grand Concours</title>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; }
@@ -66,9 +66,9 @@
     .case-arriere .equipe { font-size: 1.6vh; margin-top: 4px; }
 
     /* Thèmes cachés : on garde les numéros, on enlève thème et couleur */
-    #grille.themes-caches .case-arriere { background: #33336e; color: #33336e; }
+    #grille.themes-caches .case-arriere { background: #33336e; color: transparent; }
     #grille.themes-caches .case-arriere .theme,
-    #grille.themes-caches .case-arriere .equipe { display: none; }
+    #grille.themes-caches .case-arriere .equipe { visibility: hidden; }
   </style>
 </head>
 <body>
@@ -130,12 +130,13 @@
 
     const grille = document.createElement("div");
     grille.id = "grille";
-    if (d.themesCaches === true) grille.classList.add("themes-caches");
     grille.style.gridTemplateColumns = `repeat(${colonnes}, minmax(0, 1fr))`;
     grille.style.gridTemplateRows = `repeat(${lignes}, minmax(0, 1fr))`;
 
+    // Les thèmes ne sont visibles que si la régie a cliqué « Afficher les thèmes ».
     const affiche = d.themesAffiches === true;
     grille.classList.toggle("themes-caches", !affiche);
+
     grille.innerHTML = cases.map(([num, c]) => {
       const nom = THEMES[c.theme] || "";
       const couleur = c.couleur || "#44448a";
