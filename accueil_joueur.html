@@ -10,9 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       --couleur-equipe: #171735;
@@ -68,9 +66,7 @@
       font-size: 1.1rem;
     }
 
-    input:focus {
-      border-color: #ffcf4a;
-    }
+    input:focus { border-color: #ffcf4a; }
 
     button {
       width: 100%;
@@ -96,53 +92,29 @@
       min-height: 1.5em;
       margin: 18px 0 0;
     }
-
-    .retour {
-      display: inline-block;
-      margin-top: 22px;
-      color: #d0d0e5;
-      text-decoration: none;
-    }
-
-    .retour:hover {
-      color: #ffcf4a;
-    }
   </style>
 </head>
 
 <body>
   <main>
     <h1>Bienvenue au quiz ! 🎉</h1>
-    <p>Entre ton pseudo pour rejoindre la partie.</p>
+    <p id="invitation" hidden>Entre ton pseudo pour rejoindre la partie.</p>
     <p id="message-session" aria-live="polite" hidden></p>
 
-    <form id="formulaire">
+    <form id="formulaire" hidden>
       <label for="pseudo">Ton pseudo</label>
-      <input
-        id="pseudo"
-        name="pseudo"
-        type="text"
-        placeholder="Ex. Alan"
-        maxlength="20"
-        autocomplete="nickname"
-        required
-      >
+      <input id="pseudo" name="pseudo" type="text" placeholder="Ex. Alan"
+             maxlength="20" autocomplete="nickname" required>
       <button id="bouton" type="submit">Rejoindre la partie 🚀</button>
-      <p id="message" aria-live="polite"></p>
     </form>
 
+    <p id="message" aria-live="polite"></p>
   </main>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
     import {
-      getDatabase,
-      ref,
-      push,
-      set,
-      get,
-      update,
-      onValue
+      getDatabase, ref, push, set, get, update, onValue
     } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js";
 
     const firebaseConfig = {
@@ -164,6 +136,7 @@
     const message = document.getElementById("message");
     const carte = document.querySelector("main");
     const statutSession = document.getElementById("message-session");
+    const invitation = document.getElementById("invitation");
 
     const equipesConfig = [
       { nom: "Équipe des Lions", animal: "🦁", couleur: "#ff5555" },
@@ -176,13 +149,20 @@
     let arretEcouteEquipe = null;
     let arretEcouteLancement = null;
 
-    // Une identité déjà enregistrée est vérifiée dans Firebase avant de réafficher le formulaire.
+    // Affiche l'invitation et le formulaire seulement pour un nouveau joueur.
+    function afficherFormulaire(visible) {
+      formulaire.hidden = !visible;
+      invitation.hidden = !visible;
+      if (visible) statutSession.hidden = true;
+    }
+
     const joueurIdEnregistre = localStorage.getItem("joueurId") || localStorage.getItem("idJoueur");
     if (joueurIdEnregistre) {
-      formulaire.hidden = true;
       statutSession.hidden = false;
       statutSession.textContent = "Vérification de ta session…";
       restaurerSessionJoueur(joueurIdEnregistre);
+    } else {
+      afficherFormulaire(true);
     }
 
     async function restaurerSessionJoueur(id) {
@@ -192,22 +172,19 @@
 
         if (!joueur) {
           effacerIdentiteEnregistree();
-          formulaire.hidden = false;
-          statutSession.hidden = true;
+          afficherFormulaire(true);
           message.textContent = "Ton joueur n’existe plus dans cette partie. Entre à nouveau ton pseudo.";
           return;
         }
 
         if (joueur.bloque) {
           effacerIdentiteEnregistree();
-          formulaire.hidden = false;
-          statutSession.hidden = true;
+          afficherFormulaire(true);
           message.textContent = "Ce joueur est bloqué par l’organisateur. 🚫";
           return;
         }
 
         joueurId = id;
-        statutSession.hidden = false;
         statutSession.textContent = `Content de te revoir ${joueur.pseudo || ""} !`;
         localStorage.setItem("joueurId", id);
         localStorage.setItem("idJoueur", id);
@@ -216,8 +193,7 @@
         ecouterLancement();
       } catch (error) {
         console.error("Erreur de vérification du joueur enregistré :", error);
-        formulaire.hidden = false;
-        statutSession.hidden = true;
+        afficherFormulaire(true);
         message.textContent = "Impossible de vérifier ta session. Réessaie dans un instant.";
       }
     }
@@ -238,10 +214,9 @@
       message.textContent = "Connexion en cours…";
 
       try {
-        // 1️⃣ On regarde tous les joueurs existants
         const donneesJoueurs = (await get(ref(db, "joueurs"))).val() || {};
 
-        // 2️⃣ On cherche un joueur NON bloqué avec exactement ce pseudo
+        // On cherche un joueur avec exactement ce pseudo.
         let idExistant = null;
         for (const [id, joueur] of Object.entries(donneesJoueurs)) {
           if (joueur && joueur.pseudo === pseudo) {
@@ -256,26 +231,20 @@
         }
 
         if (idExistant) {
-          // 3️⃣ Pseudo existant → on le reconnecte (pas de nouveau joueur)
           joueurId = idExistant;
           await update(ref(db, `joueurs/${joueurId}`), { rejointLe: Date.now() });
           message.textContent = `Content de te revoir ${pseudo} ! Reconnexion… 🎉`;
         } else {
-          // 4️⃣ Nouveau pseudo → on crée le joueur
           const nouveauJoueur = push(ref(db, "joueurs"));
           joueurId = nouveauJoueur.key;
-
-          await set(nouveauJoueur, {
-            pseudo,
-            rejointLe: Date.now()
-          });
-
+          await set(nouveauJoueur, { pseudo, rejointLe: Date.now() });
           message.textContent = "Tu as rejoint la partie ! En attente des équipes…";
         }
 
         localStorage.setItem("joueurId", joueurId);
         localStorage.setItem("idJoueur", joueurId);
         localStorage.setItem("pseudoJoueur", pseudo);
+        afficherFormulaire(false);
 
         ecouterEquipe();
         ecouterLancement();
@@ -303,15 +272,10 @@
 
         for (let index = 0; index < equipesTriees.length; index++) {
           const [cleEquipe, equipe] = equipesTriees[index];
-          const joueursEquipe = equipe?.joueurs || {};
 
-          // L'identifiant Firebase du joueur sert à retrouver sa propre équipe.
-          const joueur = joueursEquipe[joueurId];
-
-          if (!joueur) continue;
+          if (!equipe?.joueurs?.[joueurId]) continue;
 
           const config = equipesConfig[index];
-          const nomEquipe = config.nom;
           const couleur = config.couleur;
 
           document.body.style.setProperty("--couleur-equipe", couleur);
@@ -320,12 +284,11 @@
           carte.style.boxShadow = `0 18px 50px ${couleur}88`;
 
           message.textContent =
-            `Tu es dans ${nomEquipe} ${config.animal} ! En attente du lancement…`;
+            `Tu es dans ${config.nom} ${config.animal} ! En attente du lancement…`;
 
           localStorage.setItem("equipeJoueur", cleEquipe);
           localStorage.setItem("couleurEquipe", couleur);
-          localStorage.setItem("nomEquipe", nomEquipe);
-
+          localStorage.setItem("nomEquipe", config.nom);
           return;
         }
       }, (error) => {
@@ -339,14 +302,18 @@
 
       arretEcouteLancement = onValue(ref(db, "partie/etat"), (snapshot) => {
         const etat = snapshot.val();
-        // N’ouvrir le jeu 1 que pour son état explicite : évite les allers-retours
-        // avec la page de jeu quand la partie est en attente, à l’accueil ou au jeu 2.
+
         if (etat === "jeu_1_lance") {
           window.location.href = "jeu1/jeu1_player.html";
+        }
+        if (etat === "jeu_2_lance") {
+          window.location.href = "jeu2/jeu2_player.html";
+        }
+        if (etat === "jeu_3_lance") {
+          window.location.href = "jeu3/jeu3_player.html";
         }
       });
     }
   </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"8607d2a720d14b038279025b2b5a82e5","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
