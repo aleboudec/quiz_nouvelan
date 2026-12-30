@@ -283,7 +283,7 @@
           <button class="bouton bouton-jeu" id="cacher-themes" type="button">
             <span class="texte-bouton"><strong>🙈 Cacher les thèmes</strong></span>
           </button>
-           <button class="bouton bouton-jeu" id="quitter-jeu" type="button">
+           <button class="bouton bouton-jeu" id="quitter-jeu3" type="button">
             <span class="texte-bouton"><strong>Quitter le jeu 🚪</strong></span>
           </button>
         </div>      
@@ -841,6 +841,29 @@
       }
     });
 
+     document.getElementById("quitter-jeu3").addEventListener("click", async (event) => {
+      const bouton = event.currentTarget;
+      if (!confirm("Quitter le jeu  ? La progression sera remise à zéro.")) return;
+      bouton.disabled = true;
+      try {
+        await update(ref(db), {
+          "partie/etat": "accueil",
+          "partie/affichage": "accueil",
+          "partie/jeu1": null,
+          "partie/jeu2": null,
+          "partie/jeu3": null,
+          "partie/modeEquipes": false
+        });
+        reinitialiserBoutonEquipes();
+        statut.textContent = "Tu as quitté le jeu  👋";
+      } catch (e) {
+        console.error(e);
+        statut.textContent = "Erreur : " + e.message;
+      } finally {
+        bouton.disabled = false;
+      }
+    });
+
     // Les boutons suivent l'état réel de la partie (même après un rechargement).
     onValue(ref(db, "partie/etat"), (snapshot) => {
       const enJeu1 = snapshot.val() === "jeu_1_lance";
@@ -960,15 +983,23 @@
   }
 });
 
-document.getElementById("cacher-themes").addEventListener("click", async () => {
-  try {
-    await update(ref(db, "partie/jeu3"), { themesCaches: true });
-    statut.textContent = "Thèmes cachés 🙈";
-  } catch (error) {
-    console.error(error);
-    statut.textContent = "Erreur : " + error.message;
-  }
-});
+  document.getElementById("cacher-themes").addEventListener("click", async (event) => {
+      const bouton = event.currentTarget;
+      bouton.disabled = true;
+      try {
+        const snap = await get(ref(db, "partie/jeu3/themesCaches"));
+        const nouvelEtat = snap.val() !== true;
+        await set(ref(db, "partie/jeu3/themesCaches"), nouvelEtat);
+        bouton.querySelector("strong").textContent = nouvelEtat ? "👁️ Afficher les thèmes" : "🙈 Cacher les thèmes";
+        statut.textContent = nouvelEtat ? "Thèmes cachés 🙈" : "Thèmes affichés 👁️";
+      } catch (error) {
+        console.error(error);
+        statut.textContent = "Erreur : " + error.message;
+      } finally {
+        bouton.disabled = false;
+      }
+    });
+    
   </script>
 </body>
 </html>
