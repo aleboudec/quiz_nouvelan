@@ -535,8 +535,8 @@
         if (equipesValides) {
           await set(ref(db, "partie/modeEquipes"), !equipesAffichees);
           statut.textContent = equipesAffichees
-            ? "Les équipes sont affichées sur l’écran public 👥"
-            : "Les équipes sont masquées sur l’écran public.";
+            ? "Les équipes sont masquées sur l’écran public."
+            : "Les équipes sont affichées sur l’écran public 👥";
           return;
         }
 
@@ -582,6 +582,7 @@
           "partie/modeEquipes": false,
           "partie/jeu1/equipeActive": null
         });
+        reinitialiserBoutonEquipes();
         statut.textContent = "Toutes les équipes ont été supprimées.";
       } catch (error) {
         console.error(error);
@@ -682,7 +683,7 @@
         : `Mauvaise réponse ou pas de vote. Total : ${points}/10.`;
     }
 
-    // Enregistre le score final de l'équipe dans partie/scores (champ "points").
+    // Enregistre le score final de l'équipe dans partie/scores.
     async function enregistrerScore(d) {
       const scoreRef = ref(db, `partie/scores/${d.equipeActive}`);
       const actuel = (await get(scoreRef)).val()?.points || 0;
@@ -692,14 +693,13 @@
       });
     }
 
-    // Bouton unique : enchaîne toutes les étapes.
+    // Bouton unique « Suivant » : enchaîne toutes les étapes du jeu 1.
     boutonSuivant.addEventListener("click", async () => {
       boutonSuivant.disabled = true;
       try {
         const d = await lireJeu1();
 
         if (!d.phase) {
-          // Démarrage : premier passage de l'équipe.
           await preparerEquipe(0);
         } else if (d.phase === "pret") {
           await poserQuestion(d, 1);
@@ -709,7 +709,6 @@
           } else if (d.numero < QUESTIONS_PAR_EQUIPE) {
             await poserQuestion(d, d.numero + 1);
           } else {
-            // Fin des 5 questions : affichage du score puis enregistrement.
             await set(ref(db, "partie/jeu1/phase"), "score");
             await enregistrerScore(d);
             statut.textContent = `Score de ${d.nomEquipe} : ${d.points}/10 ✔️. Clique à nouveau pour l’équipe suivante.`;
@@ -733,7 +732,7 @@
       bouton.disabled = true;
       try {
         const d = await lireJeu1();
-        if (!d.rang && d.rang !== 0) {
+        if (typeof d.rang !== "number") {
           statut.textContent = "Aucune équipe active.";
           return;
         }
@@ -754,8 +753,6 @@
       try {
         await set(ref(db, "partie/etat"), "jeu_1_lance");
         await set(ref(db, "partie/affichage"), "jeu");
-        menuJeux.style.display = "none";
-        controlesJeu1.style.display = "grid";
         statut.textContent = "Le Mytho-mètre est lancé ! 🎭";
       } catch (error) {
         console.error(error);
@@ -765,14 +762,36 @@
       }
     });
 
-    // Lancement du jeu 2 (un seul listener).
-    document.getElementById("jeu-2").addEventListener("click", async () => {
-      await set(ref(db, "partie/etat"), "jeu_2_lance");
-      statut.textContent = "Jeu 2 lancé !";
+    // Lancement du jeu 2.
+    document.getElementById("jeu-2").addEventListener("click", async (event) => {
+      const bouton = event.currentTarget;
+      bouton.disabled = true;
+      try {
+        await set(ref(db, "partie/etat"), "jeu_2_lance");
+        await set(ref(db, "partie/affichage"), "jeu");
+        statut.textContent = "Jeu 2 lancé !";
+      } catch (error) {
+        console.error(error);
+        statut.textContent = "Impossible de lancer le jeu 2.";
+      } finally {
+        bouton.disabled = false;
+      }
     });
 
-    document.getElementById("jeu-3").addEventListener("click", () => {
-      statut.textContent = "Le jeu 3 n’est pas encore prêt ! 😉";
+    // Lancement du jeu 3.
+    document.getElementById("jeu-3").addEventListener("click", async (event) => {
+      const bouton = event.currentTarget;
+      bouton.disabled = true;
+      try {
+        await set(ref(db, "partie/etat"), "jeu_3_lance");
+        await set(ref(db, "partie/affichage"), "jeu");
+        statut.textContent = "Jeu 3 lancé ! 🎬";
+      } catch (error) {
+        console.error(error);
+        statut.textContent = "Impossible de lancer le jeu 3.";
+      } finally {
+        bouton.disabled = false;
+      }
     });
 
     // Quitter le jeu : remise à zéro complète.
@@ -799,12 +818,13 @@
 
     // Les boutons suivent l'état réel de la partie (même après un rechargement).
     onValue(ref(db, "partie/etat"), (snapshot) => {
-      const enJeu = snapshot.val() === "jeu_1_lance";
-      menuJeux.style.display = enJeu ? "none" : "grid";
-      controlesJeu1.style.display = enJeu ? "grid" : "none";
+      const enJeu1 = snapshot.val() === "jeu_1_lance";
+      const enJeu = enJeu1 || snapshot.val() === "jeu_2_lance" || snapshot.val() === "jeu_3_lance";
+      menuJeux.style.display = enJeu1 ? "none" : "grid";
+      controlesJeu1.style.display = enJeu1 ? "grid" : "none";
     });
 
-    // Fin du jeu 1 : passage automatique à la page des scores (attente.html).
+    // Fin du jeu 1 : passage automatique à l'écran d'attente des scores.
     onValue(ref(db, "partie/jeu1/phase"), async (snapshot) => {
       if (snapshot.val() === "fin") {
         await update(ref(db), { "partie/etat": "attente", "partie/jeu1": null });
