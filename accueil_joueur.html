@@ -103,8 +103,15 @@
 
     <form id="formulaire" hidden>
       <label for="pseudo">Ton pseudo</label>
-      <input id="pseudo" name="pseudo" type="text" placeholder="Ex. Alan"
-             maxlength="20" autocomplete="nickname" required>
+      <input
+        id="pseudo"
+        name="pseudo"
+        type="text"
+        placeholder="Ex. Alan"
+        maxlength="20"
+        autocomplete="nickname"
+        required
+      >
       <button id="bouton" type="submit">Rejoindre la partie 🚀</button>
     </form>
 
@@ -114,7 +121,13 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
     import {
-      getDatabase, ref, push, set, get, update, onValue
+      getDatabase,
+      ref,
+      push,
+      set,
+      get,
+      update,
+      onValue
     } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js";
 
     const firebaseConfig = {
@@ -149,20 +162,16 @@
     let arretEcouteEquipe = null;
     let arretEcouteLancement = null;
 
-    // Affiche l'invitation et le formulaire seulement pour un nouveau joueur.
     function afficherFormulaire(visible) {
       formulaire.hidden = !visible;
       invitation.hidden = !visible;
       if (visible) statutSession.hidden = true;
     }
 
-    const joueurIdEnregistre = localStorage.getItem("joueurId") || localStorage.getItem("idJoueur");
-    if (joueurIdEnregistre) {
-      statutSession.hidden = false;
-      statutSession.textContent = "Vérification de ta session…";
-      restaurerSessionJoueur(joueurIdEnregistre);
-    } else {
-      afficherFormulaire(true);
+    function effacerIdentiteEnregistree() {
+      ["joueurId", "idJoueur", "pseudoJoueur", "equipeJoueur", "couleurEquipe", "nomEquipe"]
+        .forEach((cle) => localStorage.removeItem(cle));
+      joueurId = null;
     }
 
     async function restaurerSessionJoueur(id) {
@@ -177,31 +186,18 @@
           return;
         }
 
-        if (joueur.bloque) {
-          effacerIdentiteEnregistree();
-          afficherFormulaire(true);
-          message.textContent = "Ce joueur est bloqué par l’organisateur. 🚫";
-          return;
-        }
-
         joueurId = id;
         statutSession.textContent = `Content de te revoir ${joueur.pseudo || ""} !`;
         localStorage.setItem("joueurId", id);
         localStorage.setItem("idJoueur", id);
         if (joueur.pseudo) localStorage.setItem("pseudoJoueur", joueur.pseudo);
-        ecouterEquipe();
-        ecouterLancement();
+
+        suivreJoueur();
       } catch (error) {
         console.error("Erreur de vérification du joueur enregistré :", error);
         afficherFormulaire(true);
         message.textContent = "Impossible de vérifier ta session. Réessaie dans un instant.";
       }
-    }
-
-    function effacerIdentiteEnregistree() {
-      ["joueurId", "idJoueur", "pseudoJoueur", "equipeJoueur", "couleurEquipe", "nomEquipe"]
-        .forEach((cle) => localStorage.removeItem(cle));
-      joueurId = null;
     }
 
     formulaire.addEventListener("submit", async (event) => {
@@ -216,7 +212,6 @@
       try {
         const donneesJoueurs = (await get(ref(db, "joueurs"))).val() || {};
 
-        // On cherche un joueur avec exactement ce pseudo.
         let idExistant = null;
         for (const [id, joueur] of Object.entries(donneesJoueurs)) {
           if (joueur && joueur.pseudo === pseudo) {
@@ -237,7 +232,12 @@
         } else {
           const nouveauJoueur = push(ref(db, "joueurs"));
           joueurId = nouveauJoueur.key;
-          await set(nouveauJoueur, { pseudo, rejointLe: Date.now() });
+
+          await set(nouveauJoueur, {
+            pseudo,
+            rejointLe: Date.now()
+          });
+
           message.textContent = "Tu as rejoint la partie ! En attente des équipes…";
         }
 
@@ -246,14 +246,38 @@
         localStorage.setItem("pseudoJoueur", pseudo);
         afficherFormulaire(false);
 
-        ecouterEquipe();
-        ecouterLancement();
+        suivreJoueur();
       } catch (error) {
         console.error(error);
         message.textContent = "Erreur de connexion. Réessaie dans un instant.";
         bouton.disabled = false;
       }
     });
+
+    // Surveille le blocage en direct, et n'écoute la partie que si le joueur est autorisé.
+    function suivreJoueur() {
+      let etaitBloque = null;
+
+      onValue(ref(db, `joueurs/${joueurId}`), (snapshot) => {
+        const estBloque = Boolean(snapshot.val()?.bloque);
+        if (estBloque === etaitBloque) return;
+
+        const vientDEtreDebloque = etaitBloque === true;
+        etaitBloque = estBloque;
+
+        if (estBloque) {
+          if (arretEcouteEquipe) arretEcouteEquipe();
+          if (arretEcouteLancement) arretEcouteLancement();
+          statutSession.hidden = true;
+          message.textContent = "Tu as été bloqué par l’organisateur. 🚫";
+        } else {
+          if (vientDEtreDebloque) message.textContent = "Tu es débloqué ! 🎉";
+          statutSession.hidden = !statutSession.textContent;
+          ecouterEquipe();
+          ecouterLancement();
+        }
+      });
+    }
 
     function ecouterEquipe() {
       if (arretEcouteEquipe) arretEcouteEquipe();
@@ -313,6 +337,16 @@
           window.location.href = "jeu3/jeu3_player.html";
         }
       });
+    }
+
+    // Démarrage : joueur déjà connu ou nouveau joueur.
+    const joueurIdEnregistre = localStorage.getItem("joueurId") || localStorage.getItem("idJoueur");
+    if (joueurIdEnregistre) {
+      statutSession.hidden = false;
+      statutSession.textContent = "Vérification de ta session…";
+      restaurerSessionJoueur(joueurIdEnregistre);
+    } else {
+      afficherFormulaire(true);
     }
   </script>
 </body>
