@@ -283,6 +283,9 @@
           <button class="bouton bouton-jeu" id="cacher-themes" type="button">
             <span class="texte-bouton"><strong>🙈 Cacher les thèmes</strong></span>
           </button>
+           <button class="bouton bouton-jeu" id="quitter-jeu" type="button">
+            <span class="texte-bouton"><strong>Quitter le jeu 🚪</strong></span>
+          </button>
         </div>      
       </section>
     </section>
@@ -817,13 +820,15 @@
     // Quitter le jeu : remise à zéro complète.
     document.getElementById("quitter-jeu").addEventListener("click", async (event) => {
       const bouton = event.currentTarget;
-      if (!confirm("Quitter le jeu 1 ? La progression sera remise à zéro.")) return;
+      if (!confirm("Quitter le jeu  ? La progression sera remise à zéro.")) return;
       bouton.disabled = true;
       try {
         await update(ref(db), {
           "partie/etat": "accueil",
           "partie/affichage": "accueil",
           "partie/jeu1": null,
+          "partie/jeu2": null,
+          "partie/jeu3": null,
           "partie/modeEquipes": false
         });
         reinitialiserBoutonEquipes();
