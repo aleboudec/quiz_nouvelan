@@ -977,13 +977,15 @@
       });
     }
 
-    await update(ref(db, "partie/jeu3"), {
-      phase: "pret_tableau",
-      cases,
-      ordreTours,
-      indexTour: 0,
-      tour: { joueurId: ordreTours[0]?.id, pseudo: ordreTours[0]?.pseudo }
-    });
+   await update(ref(db, "partie/jeu3"), {
+    phase: "pret_tableau",
+    cases,
+    ordreTours,
+    indexTour: 0,
+    tour: { joueurId: ordreTours[0]?.id, pseudo: ordreTours[0]?.pseudo },
+    themesAffiches: false,
+    themesCaches: false
+  });
     statut.textContent = "Tableau créé 🧩 — premier joueur : " + (ordreTours[0]?.pseudo || "—");
   } catch (error) {
     console.error(error);
@@ -994,21 +996,21 @@
 });
 
   document.getElementById("cacher-themes").addEventListener("click", async (event) => {
-      const bouton = event.currentTarget;
-      bouton.disabled = true;
-      try {
-        const snap = await get(ref(db, "partie/jeu3/themesCaches"));
-        const nouvelEtat = snap.val() !== true;
-        await set(ref(db, "partie/jeu3/themesCaches"), nouvelEtat);
-        bouton.querySelector("strong").textContent = nouvelEtat ? "👁️ Afficher les thèmes" : "🙈 Cacher les thèmes";
-        statut.textContent = nouvelEtat ? "Thèmes cachés 🙈" : "Thèmes affichés 👁️";
-      } catch (error) {
-        console.error(error);
-        statut.textContent = "Erreur : " + error.message;
-      } finally {
-        bouton.disabled = false;
-      }
-    });
+  const bouton = event.currentTarget;
+  bouton.disabled = true;
+  try {
+    const snap = await get(ref(db, "partie/jeu3/themesAffiches"));
+    const nouvelEtat = snap.val() !== true;
+    await set(ref(db, "partie/jeu3/themesAffiches"), nouvelEtat);
+    bouton.querySelector("strong").textContent = nouvelEtat ? "🙈 Cacher les thèmes" : "👁️ Afficher les thèmes";
+    statut.textContent = nouvelEtat ? "Thèmes affichés 👁️" : "Thèmes cachés 🙈";
+  } catch (error) {
+    console.error(error);
+    statut.textContent = "Erreur : " + error.message;
+  } finally {
+    bouton.disabled = false;
+  }
+});
 
     document.getElementById("suivant-jeu3").addEventListener("click", async (event) => {
       const bouton = event.currentTarget;
