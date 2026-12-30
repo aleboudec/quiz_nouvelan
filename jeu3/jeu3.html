@@ -34,10 +34,10 @@
   <div id="contenu"></div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
+  import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js";
 
-    const firebaseConfig = {
+  const firebaseConfig = {
     apiKey: "AIzaSyB-Hv3dU-vu8B0I0IAk3AUdIiqv1Ykmn4x8",
     authDomain: "nouvelan-a256f.firebaseapp.com",
     databaseURL: "https://nouvelan-a256f-default-rtdb.europe-west1.firebasedatabase.app",
@@ -46,65 +46,68 @@
     messagingSenderId: "312028300581",
     appId: "1:312028300581:web:f2f53dc6f57523dc5d06cc"
   };
-    const db = getDatabase(initializeApp(firebaseConfig));
+  const db = getDatabase(initializeApp(firebaseConfig));
 
-    const THEMES = [
-      "Step Up 3", "Gladiator", "Outlander", "Dragons", "Ocean's Eleven", "La Cité de la peur",
-      "Scary Movie 1", "Le Roi Lion", "Vikings", "Le Seigneur des anneaux", "Black Clover", "Culture générale"
-    ];
+  const THEMES = [
+    "Step Up 3", "Gladiator", "Outlander", "Dragons", "Ocean's Eleven", "La Cité de la peur",
+    "Scary Movie 1", "Le Roi Lion", "Vikings", "Le Seigneur des anneaux", "Black Clover", "Culture générale"
+  ];
 
-    const contenu = document.getElementById("contenu");
+  const contenu = document.getElementById("contenu");
 
-    onValue(ref(db, "partie/etat"), (snap) => {
-      if (snap.val() !== "jeu_3_lance") location.href = "index.html";
-    });
+  onValue(ref(db, "partie/etat"), (snap) => {
+    if (snap.val() !== "jeu_3_lance") location.href = "index.html";
+  });
 
-    onValue(ref(db, "partie/jeu3"), (snap) => {
-      const d = snap.val();
-      if (!d) return;
+  onValue(ref(db, "partie/jeu3"), (snap) => {
+    const d = snap.val();
+    if (!d) {
+      contenu.innerHTML = `<div class="attente"><p>En attente du lancement…</p></div>`;
+      return;
+    }
 
-      // Phase 1 : attente des choix, liste des joueurs avec coche.
-      if (d.phase !== "tableau") {
-        contenu.innerHTML = `
-          <div class="attente">
-            <p>En attente des choix des thèmes…</p>
-            <ul class="liste-joueurs">
-              ${Object.entries(d.joueurs || {}).map(([id, j]) => `
-                <li><span>${j.pseudo}</span><span class="coche">${j.theme !== undefined ? "✔" : ""}</span></li>
-              `).join("")}
-            </ul>
-          </div>`;
-        return;
-      }
+    // Phase 1 : attente des choix, liste des joueurs avec coche.
+    if (d.phase !== "tableau") {
+      contenu.innerHTML = `
+        <div class="attente">
+          <p>En attente des choix des thèmes…</p>
+          <ul class="liste-joueurs">
+            ${Object.entries(d.joueurs || {}).map(([id, j]) => `
+              <li><span>${j.pseudo}</span><span class="coche">${j.theme !== undefined ? "✔" : ""}</span></li>
+            `).join("")}
+          </ul>
+        </div>`;
+      return;
+    }
 
-      // Phase 2 : tableau.
-      const cases = Object.entries(d.cases || {});
-      const nb = cases.length;
-      const colonnes = Math.ceil(Math.sqrt(nb));
-      const lignes = Math.ceil(nb / colonnes);
+    // Phase 2 : tableau.
+    const cases = Object.entries(d.cases || {});
+    const nb = cases.length;
+    const colonnes = Math.ceil(Math.sqrt(nb));
+    const lignes = Math.ceil(nb / colonnes);
 
-      const grille = document.createElement("div");
-      grille.id = "grille";
-      grille.style.gridTemplateColumns = `repeat(${colonnes}, minmax(0, 1fr))`;
-      grille.style.gridTemplateRows = `repeat(${lignes}, minmax(0, 1fr))`;
+    const grille = document.createElement("div");
+    grille.id = "grille";
+    grille.style.gridTemplateColumns = `repeat(${colonnes}, minmax(0, 1fr))`;
+    grille.style.gridTemplateRows = `repeat(${lignes}, minmax(0, 1fr))`;
 
-      grille.innerHTML = cases.map(([num, c]) => {
-        const nom = THEMES[c.theme] || "";
-        const couleur = c.couleur || "#44448a";
-        const masque = d.themesCaches === true;
-        const style = masque ? "" : `background:${couleur}`;
-        return `
-          <div class="case ${masque ? "masque" : ""}" style="${style}">
-            <span class="numero">${num}</span>
-            <div class="info">
-              <span>${nom}</span>
-              <small>${c.equipe || ""}</small>
-            </div>
-          </div>`;
-      }).join("");
+    grille.innerHTML = cases.map(([num, c]) => {
+      const nom = THEMES[c.theme] || "";
+      const couleur = c.couleur || "#44448a";
+      const masque = d.themesCaches === true;
+      const style = masque ? "" : `background:${couleur}`;
+      return `
+        <div class="case ${masque ? "masque" : ""}" style="${style}">
+          <span class="numero">${num}</span>
+          <div class="info">
+            <span>${nom}</span>
+            <small>${c.equipe || ""}</small>
+          </div>
+        </div>`;
+    }).join("");
 
-      contenu.replaceChildren(grille);
-    });
-  </script>
+    contenu.replaceChildren(grille);
+  });
+</script>
 </body>
 </html>
