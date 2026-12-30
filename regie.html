@@ -283,6 +283,9 @@
           <button class="bouton bouton-jeu" id="cacher-themes" type="button">
             <span class="texte-bouton"><strong>🙈 Cacher les thèmes</strong></span>
           </button>
+          <button class="bouton bouton-jeu" id="suivant-jeu3" type="button">
+            <span class="texte-bouton"><strong>▶️ Suivant</strong></span>
+          </button>
            <button class="bouton bouton-jeu" id="quitter-jeu3" type="button">
             <span class="texte-bouton"><strong>Quitter le jeu 🚪</strong></span>
           </button>
@@ -968,7 +971,7 @@
     }
 
     await update(ref(db, "partie/jeu3"), {
-      phase: "tableau",
+      phase: "pret_tableau",
       cases,
       ordreTours,
       indexTour: 0,
@@ -995,6 +998,25 @@
       } catch (error) {
         console.error(error);
         statut.textContent = "Erreur : " + error.message;
+      } finally {
+        bouton.disabled = false;
+      }
+    });
+
+    document.getElementById("suivant-jeu3").addEventListener("click", async (event) => {
+      const bouton = event.currentTarget;
+      bouton.disabled = true;
+      try {
+        const d = (await get(ref(db, "partie/jeu3"))).val() || {};
+        if (d.phase === "pret_tableau") {
+          await update(ref(db, "partie/jeu3"), { phase: "tableau" });
+          statut.textContent = "Tableau affiché sur les téléphones 🧩";
+        } else {
+          statut.textContent = "Crée d'abord le tableau.";
+        }
+      } catch (e) {
+        console.error(e);
+        statut.textContent = "Erreur : " + e.message;
       } finally {
         bouton.disabled = false;
       }
