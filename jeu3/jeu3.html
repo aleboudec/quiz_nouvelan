@@ -58,7 +58,7 @@
   const contenu = document.getElementById("contenu");
 
   onValue(ref(db, "partie/etat"), (snap) => {
-    if (snap.val() !== "jeu_3_lance") location.href = "../../index.html";
+    if (snap.val() !== "jeu_3_lance") location.href = "../index.html";
   });
 
   onValue(ref(db, "partie/jeu3"), (snap) => {
