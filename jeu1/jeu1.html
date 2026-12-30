@@ -53,7 +53,7 @@
 
     .case-reponse {
       padding: 30px 34px;
-      border: 2px solid rgba(255, 255, 255, 0.3);
+      border: 6px solid rgba(255, 255, 255, 0.3);
       border-radius: 18px;
       background: rgba(37, 37, 77, 0.9);
       font-size: clamp(1.2rem, 2.5vw, 1.9rem);
@@ -61,25 +61,15 @@
       text-shadow: 1px 1px 0 #09091d;
     }
 
+    .case-reponse.choisie {
+      border-color: #ffcf4a;
+      box-shadow: 0 0 28px rgba(255, 207, 74, 0.7);
+    }
+
     .case-reponse.correcte {
       border-color: #55d98b;
       background: rgba(85, 217, 139, 0.25);
-      box-shadow: 0 0 24px rgba(85, 217, 139, 0.4);
-    }
-
-    .case-reponse.fausse {
-      opacity: 0.45;
-      border-color: #ff6b6b;
-    }
-
-    .revelation {
-      padding: 26px 32px;
-      border-radius: 18px;
-      background: rgba(255, 107, 107, 0.15);
-      border: 2px dashed #ff6b6b;
-      font-size: clamp(1.2rem, 2.5vw, 1.8rem);
-      line-height: 1.5;
-      text-align: center;
+      box-shadow: 0 0 28px rgba(85, 217, 139, 0.6);
     }
 
     .attente {
@@ -148,10 +138,10 @@
 
     // Retour à l'accueil si la régie quitte le jeu.
     onValue(ref(db, "partie/etat"), (snapshot) => {
-  const etat = snapshot.val();
-  if (etat === "attente") window.location.href = "../attente.html";
-  else if (etat !== "jeu_1_lance") window.location.href = "../index.html";
-});
+      const etat = snapshot.val();
+      if (etat === "attente") window.location.href = "../attente.html";
+      else if (etat !== "jeu_1_lance") window.location.href = "../index.html";
+    });
 
     // Affiche selon la phase : équipe prête, question, score ou fin.
     onValue(ref(db, "partie/jeu1"), (snapshot) => {
@@ -199,18 +189,21 @@
 
         q.affirmations.forEach((affirmation, index) => {
           let classe = "case-reponse";
-          if (d.reponseAffichee) {
-            classe += index === q.mytho ? " correcte" : " fausse";
+
+          // Case touchée par le joueur sur son téléphone
+          if (d.vote && d.vote.question === d.questionIndex && d.vote.choix === index) {
+            classe += " choisie";
           }
+
+          // Bonne réponse, seulement quand tu la révèles
+          if (d.reponseAffichee && index === q.mytho) {
+            classe += " correcte";
+          }
+
           html += `<div class="${classe}"><strong>${lettres[index]}.</strong> ${affirmation}</div>`;
         });
 
         html += `</div>`;
-
-        if (d.reponseAffichee) {
-          html += `<div class="revelation">🚨 La mytho était : <strong>« ${q.affirmations[q.mytho]} »</strong></div>`;
-        }
-
         zoneQuestion.innerHTML = html;
       }
     });
