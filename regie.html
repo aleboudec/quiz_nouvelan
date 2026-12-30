@@ -779,20 +779,29 @@
     });
 
     // Lancement du jeu 3.
-    document.getElementById("jeu-3").addEventListener("click", async (event) => {
-      const bouton = event.currentTarget;
-      bouton.disabled = true;
-      try {
-        await set(ref(db, "partie/etat"), "jeu_3_lance");
-        await set(ref(db, "partie/affichage"), "jeu");
-        statut.textContent = "Jeu 3 lancé ! 🎬";
-      } catch (error) {
-        console.error(error);
-        statut.textContent = "Impossible de lancer le jeu 3.";
-      } finally {
-        bouton.disabled = false;
-      }
+   document.getElementById("jeu-3").addEventListener("click", async (event) => {
+  const bouton = event.currentTarget;
+  bouton.disabled = true;
+  try {
+    const joueursSnap = (await get(ref(db, "joueurs"))).val() || {};
+    const joueurs = {};
+    Object.entries(joueursSnap)
+      .filter(([, j]) => j && j.pseudo && !j.bloque)
+      .forEach(([id, j]) => { joueurs[id] = { pseudo: j.pseudo }; });
+
+    await update(ref(db), {
+      "partie/etat": "jeu_3_lance",
+      "partie/affichage": "jeu",
+      "partie/jeu3": { phase: "choix", joueurs }
     });
+    statut.textContent = "Jeu 3 lancé : en attente des choix des thèmes 🎬";
+  } catch (error) {
+    console.error(error);
+    statut.textContent = "Impossible de lancer le jeu 3 : " + error.message;
+  } finally {
+    bouton.disabled = false;
+  }
+});
 
     // Quitter le jeu : remise à zéro complète.
     document.getElementById("quitter-jeu").addEventListener("click", async (event) => {
