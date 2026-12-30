@@ -19,16 +19,17 @@
     .coche { color: #258c60; font-size: 3vh; font-weight: bold; }
 
     /* Phase tableau */
-    #grille { flex: 1; min-height: 0; width: 100%; display: grid; gap: 1.4vh; padding: 2vh; border: 3px solid #ffcf4a; border-radius: 24px; background: rgba(9,9,29,0.55); align-content: stretch; }
-    .case { perspective: 800px; min-height: 0; }
-    .carte { position: relative; width: 100%; height: 100%; transition: transform 0.6s; transform-style: preserve-3d; }
-    .case.retournee .carte { transform: rotateY(180deg); }
-    .face { position: absolute; inset: 0; backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 14px; font-weight: 700; text-align: center; padding: 6px; font-size: 1.6vw; }
-    .avant { border: 2px solid rgba(255,207,74,0.8); background: #33336e; font-size: 3.5vh; }
-    .arriere { transform: rotateY(180deg); flex-direction: column; border: 3px solid #ffcf4a; color: #171735; }
-    .arriere small { font-size: 1.2vh; }
-    .sans-theme .avant { background: #33336e; }
-    .masque .arriere { background: #33336e !important; color: white; }
+    #grille { flex: 1; min-height: 0; width: 100%; display: grid; gap: 1.4vh; padding: 2vh; border: 3px solid #ffcf4a; border-radius: 24px; background: rgba(9,9,29,0.55); }
+    .case { min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 14px; border: 2px solid rgba(255,207,74,0.8); background: #33336e; font-weight: 700; text-align: center; padding: 6px; transition: background 0.5s; }
+    .case .numero { font-size: 4vh; }
+    .case .info { display: none; flex-direction: column; align-items: center; color: #171735; }
+    .case .info span { font-size: 2.2vh; }
+    .case .info small { font-size: 1.6vh; }
+    .case.dev .numero { display: none; }
+    .case.dev .info { display: flex; }
+    .case.masque { background: #33336e !important; }
+    .case.masque .info { display: none !important; }
+    .case.masque .numero { display: block; }
   </style>
 </head>
 <body>
@@ -65,9 +66,8 @@
       const d = snap.val();
       if (!d) return;
 
+      // Phase 1 : attente des choix, liste des joueurs avec coche.
       if (d.phase !== "tableau") {
-        // Attente des choix : liste des joueurs avec coche quand le thème est choisi.
-        const joueurs = Object.values(d.joueurs || {});
         contenu.innerHTML = `
           <div class="attente">
             <p>En attente des choix des thèmes…</p>
@@ -80,27 +80,29 @@
         return;
       }
 
-      // Phase tableau.
+      // Phase 2 : tableau.
       const cases = Object.entries(d.cases || {});
       const nb = cases.length;
       const colonnes = Math.ceil(Math.sqrt(nb));
       const lignes = Math.ceil(nb / colonnes);
+
       const grille = document.createElement("div");
       grille.id = "grille";
       grille.style.gridTemplateColumns = `repeat(${colonnes}, minmax(0, 1fr))`;
       grille.style.gridTemplateRows = `repeat(${lignes}, minmax(0, 1fr))`;
-      if (d.themesCaches) grille.classList.add("masque");
 
       grille.innerHTML = cases.map(([num, c]) => {
-        const nom = THEMES[c.theme];
+        const nom = THEMES[c.theme] || "";
         const couleur = c.couleur || "#44448a";
+        const classes = ["case"];
+        if (c.joue) classes.push("dev");
+        if (d.themesCaches) classes.push("masque");
         return `
-          <div class="case ${c.joue ? "retournee" : ""}">
-            <div class="carte">
-              <div class="face avant">${num}</div>
-              <div class="face arriere" style="background:${couleur}">
-                ${d.themesCaches ? "" : `<span>${nom}</span><small>${c.equipe || ""}</small>`}
-              </div>
+          <div class="${classes.join(" ")}" style="background:${c.joue ? couleur : ""}">
+            <span class="numero">${num}</span>
+            <div class="info">
+              <span>${nom}</span>
+              <small>${c.equipe || ""}</small>
             </div>
           </div>`;
       }).join("");
