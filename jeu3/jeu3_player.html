@@ -15,11 +15,10 @@
     .grille { display: grid; gap: 8px; }
     .case-jeu { aspect-ratio: 1; border-radius: 10px; background: #44448a; color: white; font-size: 1.1rem; font-weight: bold; border: 2px solid #ffcf4a; }
     .case-jeu:disabled { opacity: 0.35; border-color: transparent; }
-    .vote-ok { color: #ffcf4a; text-align: center; margin-top: 12px; }
   </style>
 </head>
 <body>
-  <h1>🏆 Grand Concours</h1>
+  <h1>🏆 Grand Concour</h1>
   <div id="contenu"><p class="msg">Chargement…</p></div>
 
   <script type="module">
@@ -61,10 +60,13 @@
       if (!d || !joueurId) return;
       const moi = d.joueurs?.[joueurId];
 
-      if (d.phase !== "tableau") {
+      // Tableau visible sur le téléphone seulement après « Suivant » de la régie.
+      const tableauVisible = d.tableauPlayer === true;
+
+      if (!tableauVisible) {
         // Phase de choix des thèmes.
         if (moi?.theme !== undefined) {
-          contenu.innerHTML = `<p class="msg">✅ Tu as choisi: <strong>${THEMES[moi.theme]}</strong><br>En attente des autres joueurs…</p>`;
+          contenu.innerHTML = `<p class="msg">✅ Tu as choisi : <strong>${THEMES[moi.theme]}</strong><br>En attente des autres joueurs…</p>`;
           return;
         }
         const liste = document.createElement("div");
@@ -95,7 +97,7 @@
         const b = document.createElement("button");
         b.className = "case-jeu";
         b.textContent = num;
-        b.disabled = !estMonTour || c.joue;
+        b.disabled = !estMonTour || c.joue === true;
         b.addEventListener("click", () => jouerCase(num));
         grille.appendChild(b);
       });
@@ -118,9 +120,11 @@
       const cases = d.cases || {};
       const caseChoisie = cases[numero];
       if (!caseChoisie || caseChoisie.joue) return;
-    
-      await set(ref(db, `partie/jeu3/cases/${numero}/joue`), true);
-    
+
+      await update(ref(db, "partie/jeu3"), {
+        [`cases/${numero}/joue`]: true
+      });
+
       const suivant = ((d.indexTour || 0) + 1) % (d.ordreTours?.length || 1);
       const prochain = d.ordreTours?.[suivant];
       await update(ref(db, "partie/jeu3"), {
