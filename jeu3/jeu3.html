@@ -134,12 +134,13 @@
     grille.style.gridTemplateColumns = `repeat(${colonnes}, minmax(0, 1fr))`;
     grille.style.gridTemplateRows = `repeat(${lignes}, minmax(0, 1fr))`;
 
+    const affiche = d.themesAffiches === true;
     grille.innerHTML = cases.map(([num, c]) => {
       const nom = THEMES[c.theme] || "";
       const couleur = c.couleur || "#44448a";
       const joue = c.joue === true;
       return `
-        <div class="case ${joue ? "joue" : ""}">
+        <div class="case ${joue ? "joue" : ""} ${affiche ? "" : "cache"}">
           <div class="case-inner">
             <div class="case-face case-avant">${num}</div>
             <div class="case-face case-arriere" style="--couleur:${couleur}">
