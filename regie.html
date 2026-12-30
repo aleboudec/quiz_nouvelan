@@ -189,7 +189,7 @@
     <section id="vue-accueil" class="vue active">
       <header class="entete">
         <p>Régie animateur</p>
-        <h1>Quiz d’Alan 🎤</h1>
+        <h1>Quiz d’Alanu 🎤</h1>
       </header>
 
       <section class="commandes" aria-label="Commandes de gestion">
@@ -984,7 +984,8 @@
     indexTour: 0,
     tour: { joueurId: ordreTours[0]?.id, pseudo: ordreTours[0]?.pseudo },
     themesAffiches: false,
-    themesCaches: false
+    themesCaches: false,
+    tableauPlayer: false
   });
     statut.textContent = "Tableau créé 🧩 — premier joueur : " + (ordreTours[0]?.pseudo || "—");
   } catch (error) {
@@ -1009,24 +1010,24 @@
     statut.textContent = nouvelEtat ? "Thèmes affichés sur l'écran." : "Thèmes masqués sur l'écran.";
   });
 
-    document.getElementById("suivant-jeu3").addEventListener("click", async (event) => {
-      const bouton = event.currentTarget;
-      bouton.disabled = true;
-      try {
-        const d = (await get(ref(db, "partie/jeu3"))).val() || {};
-        if (d.phase === "pret_tableau") {
-          await update(ref(db, "partie/jeu3"), { phase: "tableau" });
-          statut.textContent = "Tableau affiché sur les téléphones 🧩";
-        } else {
-          statut.textContent = "Crée d'abord le tableau.";
-        }
-      } catch (e) {
-        console.error(e);
-        statut.textContent = "Erreur : " + e.message;
-      } finally {
-        bouton.disabled = false;
-      }
-    });
+   document.getElementById("suivant-jeu3").addEventListener("click", async (event) => {
+  const bouton = event.currentTarget;
+  bouton.disabled = true;
+  try {
+    const d = (await get(ref(db, "partie/jeu3"))).val() || {};
+    if (!d.cases) {
+      statut.textContent = "Crée d'abord le tableau.";
+      return;
+    }
+    await update(ref(db, "partie/jeu3"), { tableauPlayer: true });
+    statut.textContent = "Tableau affiché sur les téléphones 🧩";
+  } catch (e) {
+    console.error(e);
+    statut.textContent = "Erreur : " + e.message;
+  } finally {
+    bouton.disabled = false;
+  }
+});
     
   </script>
 </body>
