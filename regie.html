@@ -189,7 +189,7 @@
     <section id="vue-accueil" class="vue active">
       <header class="entete">
         <p>Régie animateur</p>
-        <h1>Quiz d’Alanouille 🎤</h1>
+        <h1>Quiz d’Alana 🎤</h1>
       </header>
 
       <section class="commandes" aria-label="Commandes de gestion">
@@ -616,7 +616,8 @@
         await update(ref(db), {
           "partie/equipes": null,
           "partie/modeEquipes": false,
-          "partie/jeu1/equipeActive": null
+          "partie/jeu1/equipeActive": null,
+          "partie/scores": null
         });
         reinitialiserBoutonEquipes();
         statut.textContent = "Toutes les équipes ont été supprimées.";
