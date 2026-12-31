@@ -18,7 +18,7 @@
   </style>
 </head>
 <body>
-  <h1>🏆 Grand Concours</h1>
+  <h1>🏆 Grand Concourx</h1>
   <div id="contenu"><p class="msg">Chargement…</p></div>
 
   <script type="module">
@@ -90,7 +90,7 @@
 
      // Phase tableau.
       const cases = d.cases || {};
-      const estMonTour = d.tour?.joueurId === joueurId;
+      const estMonTour = d.tour?.id === joueurId;
      
       const selectionEnAttente = d.questionEnCours !== null &&
                                  d.questionEnCours !== undefined;
@@ -117,7 +117,7 @@
       const message = document.createElement("p");
       message.className = "msg";
        message.textContent =
-  `Tour de ${d.tour?.pseudo || "…"} — ID du tour : ${d.tour?.joueurId || "aucun"} — ID de ce téléphone : ${joueurId || "aucun"}`;
+  `Tour de ${d.tour?.pseudo || "…"} — ID du tour : ${d.tour?.id || "aucun"} — ID de ce téléphone : ${joueurId || "aucun"}`;
       
       if (selectionEnAttente) {
         message.textContent = estMonTour
@@ -148,7 +148,7 @@
       if (d.tourJoue === true) return;
       
       // Seul le joueur désigné peut choisir.
-      if (d.tour.joueurId !== joueurId) return;
+      if (d.tour.id !== joueurId) return;
   
       const c = d.cases[numero];
       if (!c || c.joue === true) return;
@@ -160,7 +160,7 @@
   
       d.questionEnCours = {
         numero,
-        joueurId,
+        joueurId: d.tour.id,
         pseudo: d.tour.pseudo || "",
         equipeCle: d.tour.equipeCle || "",
         equipeCleJoueur: d.tour.equipeCle || "",
