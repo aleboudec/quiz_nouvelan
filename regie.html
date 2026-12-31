@@ -293,10 +293,20 @@
           <button class="bouton bouton-jeu" id="suivant-jeu3" type="button">
             <span class="texte-bouton"><strong>▶️ Suivant</strong></span>
           </button>
+          <button class="bouton bouton-jeu" id="bonne-reponse" type="button" disabled>
+            <span class="texte-bouton"><strong>✅ Bonne réponse</strong></span>
+          </button>
+          <button class="bouton bouton-jeu" id="mauvaise-reponse" type="button" disabled>
+            <span class="texte-bouton"><strong>❌ Mauvaise réponse</strong></span>
+          </button>
            <button class="bouton bouton-jeu" id="quitter-jeu3" type="button">
             <span class="texte-bouton"><strong>Quitter le jeu 🚪</strong></span>
           </button>
-        </div>      
+        </div>
+        <div id="question-regie" style="display:none; margin-top:12px; text-align:center;">
+          <p id="question-regie-texte"></p>
+          <p id="reponse-regie-texte"></p>
+        </div>
       </section>
     </section>
 
@@ -318,7 +328,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
     import {
-      getDatabase, ref, get, set, update, onValue
+      getDatabase, ref, get, set, update, onValue, runTransaction
     } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js";
     import { QUESTIONS } from "./jeu1/questions.js";
 
@@ -965,7 +975,12 @@
     const parEquipe = {};
     choisis.forEach(([id, j]) => {
       const cle = infosJoueur[id]?.cle || "inconnu";
-      (parEquipe[cle] ||= []).push({ id, pseudo: j.pseudo });
+      (parEquipe[cle] ||= []).push({
+        id,
+        pseudo: j.pseudo,
+        equipeCle: cle,
+        equipe: infosJoueur[id]?.equipe || ""
+      });
     });
     const ordreEquipes = Object.keys(parEquipe).sort(
       (a, b) => (scores[b]?.points || 0) - (scores[a]?.points || 0));
@@ -1019,23 +1034,116 @@
     });
 
    document.getElementById("suivant-jeu3").addEventListener("click", async (event) => {
-  const bouton = event.currentTarget;
-  bouton.disabled = true;
-  try {
-    const d = (await get(ref(db, "partie/jeu3"))).val() || {};
-    if (!d.cases) {
-      statut.textContent = "Crée d'abord le tableau.";
-      return;
+   const boutonSuivantJeu3 = document.getElementById("suivant-jeu3");
+    const boutonBonne = document.getElementById("bonne-reponse");
+    const boutonMauvaise = document.getElementById("mauvaise-reponse");
+    
+    boutonSuivantJeu3.addEventListener("click", async () => {
+      boutonSuivantJeu3.disabled = true;
+    
+      try {
+        const partieRef = ref(db, "partie/jeu3");
+        const resultat = await runTransaction(partieRef, (d) => {
+          if (!d?.cases) return;
+          if (d.questionEnCours) return;
+    
+          const ordre = d.ordreTours || [];
+          if (ordre.length === 0) return;
+    
+          // Premier clic sur Suivant : démarre le premier tour.
+          if (d.tableauPlayer !== true) {
+            d.tableauPlayer = true;
+            d.indexTour = 0;
+            d.tour = ordre[0];
+            return d;
+          }
+    
+          // Les clics suivants passent au joueur suivant.
+          const prochainIndex = ((d.indexTour || 0) + 1) % ordre.length;
+          d.indexTour = prochainIndex;
+          d.tour = ordre[prochainIndex];
+    
+          return d;
+        });
+    
+        if (!resultat.committed) {
+          statut.textContent = "Impossible de passer au joueur suivant.";
+        } else {
+          statut.textContent = "Le tour a été mis à jour.";
+        }
+      } catch (e) {
+        console.error(e);
+        statut.textContent = "Erreur : " + e.message;
+      } finally {
+        boutonSuivantJeu3.disabled = false;
+      }
+    });
+
+    onValue(ref(db, "partie/jeu3"), (snap) => {
+    const d = snap.val() || {};
+    const q = d.questionEnCours;
+  
+    const zone = document.getElementById("question-regie");
+    const texteQuestion = document.getElementById("question-regie-texte");
+    const texteReponse = document.getElementById("reponse-regie-texte");
+  
+    zone.style.display = q ? "block" : "none";
+    boutonBonne.disabled = !q;
+    boutonMauvaise.disabled = !q;
+  
+    if (q) {
+      texteQuestion.textContent = `Question : ${q.question}`;
+      texteReponse.textContent = `Réponse : ${q.reponse}`;
     }
-    await update(ref(db, "partie/jeu3"), { tableauPlayer: true });
-    statut.textContent = "Tableau affiché sur les téléphones 🧩";
-  } catch (e) {
-    console.error(e);
-    statut.textContent = "Erreur : " + e.message;
-  } finally {
-    bouton.disabled = false;
+  });
+    
+   boutonBonne.addEventListener("click", async () => {
+    await validerReponseJeu3(true);
+  });
+
+   boutonMauvaise.addEventListener("click", async () => {
+    await validerReponseJeu3(false);
+  });
+
+   async function validerReponseJeu3(bonne) {
+  const partieRef = ref(db, "partie/jeu3");
+  const snap = await get(partieRef);
+  const d = snap.val() || {};
+  const q = d.questionEnCours;
+
+  if (!q) {
+    statut.textContent = "Aucune question à valider.";
+    return;
   }
-});
+
+  const changements = {
+    questionEnCours: null
+  };
+
+  if (bonne) {
+    changements[`cases/${q.numero}/joue`] = true;
+
+    // Même équipe que celle ayant proposé le thème : 2 points.
+    // Thème d’une autre équipe : 4 points.
+    const points = q.equipeCle && q.equipeCle === d.tour?.equipeCle ? 2 : 4;
+    const scoreRef = ref(db, `partie/scores/${d.tour?.equipeCle || "sans-equipe"}`);
+    const scoreSnap = await get(scoreRef);
+    const scoreActuel = scoreSnap.val() || {};
+
+    changements[`/partie/scores/${d.tour?.equipeCle || "sans-equipe"}/nom`] =
+      scoreActuel.nom || d.tour?.equipe || "Équipe";
+    changements[`/partie/scores/${d.tour?.equipeCle || "sans-equipe"}/points`] =
+      (scoreActuel.points || 0) + points;
+
+    statut.textContent = `Bonne réponse : +${points} points. Clique sur Suivant pour passer au joueur suivant.`;
+  } else {
+    // La case reste jouable et se recache.
+    changements[`cases/${q.numero}/joue`] = false;
+    statut.textContent = "Mauvaise réponse : 0 point. Clique sur Suivant pour passer au joueur suivant.";
+  }
+
+  await update(ref(db, "partie/jeu3"), changements);
+}
     
   </script>
 </body>
