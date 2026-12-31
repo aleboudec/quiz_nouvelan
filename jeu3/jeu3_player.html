@@ -127,14 +127,6 @@
       }
       
       contenu.replaceChildren(message, grille);
-
-      const message = document.createElement("p");
-      message.className = "msg";
-      message.textContent = estMonTour
-        ? "C'est ton tour : choisis une case !"
-        : `Tour de ${d.tour?.pseudo || "…"}`;
-
-      contenu.replaceChildren(message, grille);
     });
 
     async function choisirTheme(index) {
