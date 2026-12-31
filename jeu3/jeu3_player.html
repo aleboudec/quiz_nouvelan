@@ -18,12 +18,16 @@
   </style>
 </head>
 <body>
-  <h1>🏆 Grand Concour</h1>
+  <h1>🏆 Grand Concoura</h1>
   <div id="contenu"><p class="msg">Chargement…</p></div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
-    import { getDatabase, ref, get, set, update, onValue } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js";
+    import {
+      getDatabase, ref, get, set, update, onValue, runTransaction
+    } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js";
+
+    import { QUESTIONS_JEU3 } from "./questions.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyB-Hv3dU-vu8B0I0IAk3AUdIiqv1Ykmn4x8",
@@ -84,23 +88,45 @@
         return;
       }
 
-      // Phase tableau.
+     // Phase tableau.
       const cases = d.cases || {};
       const estMonTour = d.tour?.joueurId === joueurId;
+      const selectionEnAttente = d.questionEnCours !== null &&
+                                 d.questionEnCours !== undefined;
+      
       const nb = Object.keys(cases).length;
       const colonnes = Math.ceil(Math.sqrt(nb));
       const grille = document.createElement("div");
       grille.className = "grille";
       grille.style.gridTemplateColumns = `repeat(${colonnes}, 1fr)`;
-
+      
       Object.entries(cases).forEach(([num, c]) => {
         const b = document.createElement("button");
         b.className = "case-jeu";
         b.textContent = num;
-        b.disabled = !estMonTour || c.joue === true;
+      
+        // Une case correcte est définitivement indisponible.
+        // Pendant une question, personne ne peut sélectionner une autre case.
+        b.disabled = !estMonTour || c.joue === true || selectionEnAttente;
+      
         b.addEventListener("click", () => jouerCase(num));
         grille.appendChild(b);
       });
+      
+      const message = document.createElement("p");
+      message.className = "msg";
+      
+      if (selectionEnAttente) {
+        message.textContent = estMonTour
+          ? "Question en cours : attends la validation de la régie."
+          : `Question en cours pour ${d.questionEnCours.pseudo || "le joueur"}.`;
+      } else {
+        message.textContent = estMonTour
+          ? "C'est ton tour : choisis une case !"
+          : `Tour de ${d.tour?.pseudo || "…"}`;
+      }
+      
+      contenu.replaceChildren(message, grille);
 
       const message = document.createElement("p");
       message.className = "msg";
@@ -115,23 +141,43 @@
       await set(ref(db, `partie/jeu3/joueurs/${joueurId}/theme`), index);
     }
 
-    async function jouerCase(numero) {
-      const d = (await get(ref(db, "partie/jeu3"))).val() || {};
-      const cases = d.cases || {};
-      const caseChoisie = cases[numero];
-      if (!caseChoisie || caseChoisie.joue) return;
-
-      await update(ref(db, "partie/jeu3"), {
-        [`cases/${numero}/joue`]: true
-      });
-
-      const suivant = ((d.indexTour || 0) + 1) % (d.ordreTours?.length || 1);
-      const prochain = d.ordreTours?.[suivant];
-      await update(ref(db, "partie/jeu3"), {
-        indexTour: suivant,
-        tour: { joueurId: prochain?.id, pseudo: prochain?.pseudo }
-      });
+   async function jouerCase(numero) {
+    const partieRef = ref(db, "partie/jeu3");
+  
+    const resultat = await runTransaction(partieRef, (d) => {
+      if (!d || !d.cases || !d.tour) return;
+  
+      // Un seul choix tant que la régie n’a pas validé.
+      if (d.questionEnCours) return;
+  
+      // Seul le joueur désigné peut choisir.
+      if (d.tour.joueurId !== joueurId) return;
+  
+      const c = d.cases[numero];
+      if (!c || c.joue === true) return;
+  
+      const questions = QUESTIONS_JEU3[c.theme] || [];
+      if (questions.length === 0) return;
+  
+      const q = questions[Math.floor(Math.random() * questions.length)];
+  
+      d.questionEnCours = {
+        numero,
+        joueurId,
+        pseudo: d.tour.pseudo || "",
+        equipeCle: d.tour.equipeCle || "",
+        theme: c.theme,
+        question: q.question,
+        reponse: q.reponse
+      };
+  
+      return d;
+    });
+  
+    if (!resultat.committed) {
+      console.log("La sélection n’a pas été enregistrée.");
     }
+  }
   </script>
 </body>
 </html>
