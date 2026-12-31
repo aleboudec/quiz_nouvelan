@@ -154,6 +154,7 @@
         </div>`;
     }).join("");
 
+    document.getElementById("question-en-cours")?.remove();
     if (d.questionEnCours) {
       const blocQuestion = document.createElement("div");
       blocQuestion.style.cssText =
