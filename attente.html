@@ -36,24 +36,39 @@
     let scores = {};
 
     function afficher() {
+      const nomsEquipes = [
+        "Équipe des Lions 🦁",
+        "Équipe des Loups 🐺",
+        "Équipe des Ours 🐻",
+        "Équipe des Renards 🦊"
+      ];
+    
       const classement = Object.entries(equipes)
         .map(([cle, equipe]) => {
+          const numero = Number(cle.match(/\d+/)?.[0] || 0);
           const s = scores[cle];
-          return { nom: equipe.nom, points: (typeof s === "number" ? s : s?.points) || 0 };
+    
+          return {
+            nom: nomsEquipes[numero - 1] || equipe.nom || cle,
+            points: (typeof s === "number" ? s : s?.points) || 0
+          };
         })
         .sort((a, b) => b.points - a.points);
-
-      document.getElementById("scores").replaceChildren(...classement.map((e) => {
-        const li = document.createElement("li");
-        const nom = document.createElement("span");
-        const points = document.createElement("strong");
-        nom.textContent = e.nom;
-        points.textContent = `${e.points} pts`;
-        li.append(nom, points);
-        return li;
-      }));
+    
+      document.getElementById("scores").replaceChildren(
+        ...classement.map((e) => {
+          const li = document.createElement("li");
+          const nom = document.createElement("span");
+          const points = document.createElement("strong");
+    
+          nom.textContent = e.nom;
+          points.textContent = `${e.points} pts`;
+          li.append(nom, points);
+    
+          return li;
+        })
+      );
     }
-
     onValue(ref(db, "partie/equipes"), (s) => { equipes = s.val() || {}; afficher(); });
     onValue(ref(db, "partie/scores"), (s) => { scores = s.val() || {}; afficher(); });
 
