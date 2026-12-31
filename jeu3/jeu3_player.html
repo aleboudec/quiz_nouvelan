@@ -18,7 +18,7 @@
   </style>
 </head>
 <body>
-  <h1>🏆 Grand Concourl</h1>
+  <h1>🏆 Grand Concours</h1>
   <div id="contenu"><p class="msg">Chargement…</p></div>
 
   <script type="module">
@@ -91,8 +91,7 @@
      // Phase tableau.
       const cases = d.cases || {};
       const estMonTour = d.tour?.joueurId === joueurId;
-      message.textContent =
-  `Tour de ${d.tour?.pseudo || "…"} — ID du tour : ${d.tour?.joueurId || "aucun"} — ID de ce téléphone : ${joueurId || "aucun"}`;
+     
       const selectionEnAttente = d.questionEnCours !== null &&
                                  d.questionEnCours !== undefined;
       
@@ -117,6 +116,8 @@
       
       const message = document.createElement("p");
       message.className = "msg";
+       message.textContent =
+  `Tour de ${d.tour?.pseudo || "…"} — ID du tour : ${d.tour?.joueurId || "aucun"} — ID de ce téléphone : ${joueurId || "aucun"}`;
       
       if (selectionEnAttente) {
         message.textContent = estMonTour
