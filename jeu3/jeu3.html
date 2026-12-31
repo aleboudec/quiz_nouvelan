@@ -76,7 +76,7 @@
   </style>
 </head>
 <body>
-  <h1>★ Le Grand Concourz ★</h1>
+  <h1>★ Le Grand Concourouille ★</h1>
   <div id="contenu"></div>
 
   <script type="module">
@@ -108,6 +108,12 @@
     const d = snap.val();
     if (!d) {
       contenu.innerHTML = `<div class="attente"><p>En attente du lancement…</p></div>`;
+      return;
+    }
+
+    if (d.phase === "fin") {
+      contenu.innerHTML =
+        '<div class="attente"><p>🎉 La partie est terminée !</p></div>';
       return;
     }
 
