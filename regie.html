@@ -189,7 +189,7 @@
     <section id="vue-accueil" class="vue active">
       <header class="entete">
         <p>Régie animateur</p>
-        <h1>Quiz d’Alany 🎤</h1>
+        <h1>Quiz d’Alan 🎤</h1>
       </header>
 
       <section class="commandes" aria-label="Commandes de gestion">
@@ -587,7 +587,10 @@
           [joueurs[i], joueurs[k]] = [joueurs[k], joueurs[i]];
         }
 
-        const nombre = Math.ceil(joueurs.length / 4);
+        const nombre = joueurs.length > 1
+          ? Math.max(2, Math.ceil(joueurs.length / 4))
+          : 1;
+        
         const equipes = {};
         for (let i = 1; i <= nombre; i++) {
           equipes[`equipe${i}`] = { nom: `Équipe ${i}`, joueurs: {} };
