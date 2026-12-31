@@ -76,7 +76,7 @@
   </style>
 </head>
 <body>
-  <h1>★ Le Grand Concourouille ★</h1>
+  <h1>★ Le Grand Concoura ★</h1>
   <div id="contenu"></div>
 
   <script type="module">
@@ -113,7 +113,12 @@
 
     if (d.phase === "fin") {
       contenu.innerHTML =
-        '<div class="attente"><p>🎉 La partie est terminée !</p></div>';
+        '<div class="attente"><p>🎉 La partie est terminée ! Retour à l’attente…</p></div>';
+    
+      setTimeout(() => {
+        location.href = "../attente.html";
+      }, 2000);
+    
       return;
     }
 
