@@ -4,27 +4,62 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Scores</title>
+
   <style>
-    body {
-      margin: 0; min-height: 100vh; display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      background: #171735; color: white; font-family: Arial, sans-serif;
+    * {
+      box-sizing: border-box;
     }
-    h1 { color: #ffcf4a; font-size: 3rem; }
-    ul { list-style: none; padding: 0; width: min(700px, 90%); }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #171735;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+
+    h1 {
+      color: #ffcf4a;
+      font-size: clamp(2rem, 6vw, 3rem);
+      text-align: center;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      width: min(700px, 100%);
+    }
+
     li {
-      display: flex; justify-content: space-between; margin: 12px 0;
-      padding: 20px 28px; border-radius: 16px; background: #25254d; font-size: 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin: 12px 0;
+      padding: 20px 28px;
+      border-radius: 16px;
+      background: #25254d;
+      font-size: clamp(1.2rem, 4vw, 2rem);
     }
   </style>
 </head>
+
 <body>
   <h1>Scores 🏆</h1>
   <ul id="scores"></ul>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
-    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js";
+    import {
+      getDatabase,
+      ref,
+      onValue
+    } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js";
 
     const db = getDatabase(initializeApp({
       apiKey: "AIzaSyB-Hv3dU-vu8B0I0IAk3AUdIiqv1Ykmn4x8",
@@ -34,50 +69,93 @@
 
     let equipes = {};
     let scores = {};
+    let etatPartie = null;
+    let phaseJeu3 = null;
+
+    const nomsEquipes = [
+      "Équipe des Lions 🦁",
+      "Équipe des Loups 🐺",
+      "Équipe des Ours 🐻",
+      "Équipe des Renards 🦊"
+    ];
 
     function afficher() {
-      const nomsEquipes = [
-        "Équipe des Lions 🦁",
-        "Équipe des Loups 🐺",
-        "Équipe des Ours 🐻",
-        "Équipe des Renards 🦊"
-      ];
-    
       const classement = Object.entries(equipes)
         .map(([cle, equipe]) => {
           const numero = Number(cle.match(/\d+/)?.[0] || 0);
-          const s = scores[cle];
-    
+          const score = scores[cle];
+
           return {
-            nom: nomsEquipes[numero - 1] || equipe.nom || cle,
-            points: (typeof s === "number" ? s : s?.points) || 0
+            nom: nomsEquipes[numero - 1] || equipe?.nom || cle,
+            points: typeof score === "number"
+              ? score
+              : (score?.points || 0)
           };
         })
         .sort((a, b) => b.points - a.points);
-    
-      document.getElementById("scores").replaceChildren(
-        ...classement.map((e) => {
+
+      const liste = document.getElementById("scores");
+
+      liste.replaceChildren(
+        ...classement.map((equipe) => {
           const li = document.createElement("li");
           const nom = document.createElement("span");
           const points = document.createElement("strong");
-    
-          nom.textContent = e.nom;
-          points.textContent = `${e.points} pts`;
+
+          nom.textContent = equipe.nom;
+          points.textContent = `${equipe.points} pts`;
+
           li.append(nom, points);
-    
           return li;
         })
       );
     }
-    onValue(ref(db, "partie/equipes"), (s) => { equipes = s.val() || {}; afficher(); });
-    onValue(ref(db, "partie/scores"), (s) => { scores = s.val() || {}; afficher(); });
 
-    onValue(ref(db, "partie/etat"), (s) => {
-      if (s.val() === "jeu_2_lance") window.location.href = "jeu2/jeu2.html";
-       if (s.val() === "jeu_3_lance") {
-        window.location.href = "jeu3/jeu3.html";
+    let redirectionFaite = false;
+
+    function gererRedirection() {
+      if (redirectionFaite) return;
+
+      if (etatPartie === "jeu_2_lance") {
+        redirectionFaite = true;
+        window.location.href = "jeu2/jeu2.html";
+        return;
       }
-      if (s.val() === "accueil") window.location.href = "index.html";
+
+      if (
+        etatPartie === "jeu_3_lance" &&
+        phaseJeu3 &&
+        phaseJeu3 !== "fin"
+      ) {
+        redirectionFaite = true;
+        window.location.href = "jeu3/jeu3.html";
+        return;
+      }
+
+      if (etatPartie === "accueil") {
+        redirectionFaite = true;
+        window.location.href = "index.html";
+      }
+    }
+
+    onValue(ref(db, "partie/equipes"), (snapshot) => {
+      equipes = snapshot.val() || {};
+      afficher();
+    });
+
+    onValue(ref(db, "partie/scores"), (snapshot) => {
+      scores = snapshot.val() || {};
+      afficher();
+    });
+
+    onValue(ref(db, "partie/etat"), (snapshot) => {
+      etatPartie = snapshot.val();
+      gererRedirection();
+    });
+
+    onValue(ref(db, "partie/jeu3/phase"), (snapshot) => {
+      phaseJeu3 = snapshot.val();
+      gererRedirection();
     });
   </script>
 </body>
