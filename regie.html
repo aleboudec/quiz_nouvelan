@@ -890,6 +890,9 @@
       const enJeu = enJeu1 || snapshot.val() === "jeu_2_lance" || snapshot.val() === "jeu_3_lance";
       menuJeux.style.display = enJeu1 ? "none" : "grid";
       controlesJeu1.style.display = enJeu1 ? "grid" : "none";
+      const enJeu3 = snapshot.val() === "jeu_3_lance";
+      document.getElementById("controles-jeu3").style.display =
+        enJeu3 ? "grid" : "none";
     });
 
     // Fin du jeu 1 : passage automatique à l'écran d'attente des scores.
@@ -965,7 +968,8 @@
           couleur: infosJoueur[id]?.couleur || "#44448a",
           equipe: infosJoueur[id]?.equipe || "",
           joueurId: id,
-          joue: false
+          joue: false,
+          equipeCle: infosJoueur[id]?.cle || ""
         };
         numero++;
       }
@@ -997,7 +1001,8 @@
     cases,
     ordreTours,
     indexTour: 0,
-    tour: { joueurId: ordreTours[0]?.id, pseudo: ordreTours[0]?.pseudo },
+    tour: ordreTours[0] || null,
+    tourJoue: false,
     themesAffiches: false,
     themesCaches: false,
     tableauPlayer: false
@@ -1033,12 +1038,12 @@
       }
     });
 
-   const boutonSuivantJeu3 = document.getElementById("suivant-jeu3");
+    const boutonSuivantJeu3 = document.getElementById("suivant-jeu3");
     const boutonBonne = document.getElementById("bonne-reponse");
     const boutonMauvaise = document.getElementById("mauvaise-reponse");
     
     boutonSuivantJeu3.addEventListener("click", async () => {
-      boutonSuivantJeu3.disabled = true;
+    boutonSuivantJeu3.disabled = true;
     
       try {
         const partieRef = ref(db, "partie/jeu3");
@@ -1052,6 +1057,7 @@
           // Premier clic sur Suivant : démarre le premier tour.
           if (d.tableauPlayer !== true) {
             d.tableauPlayer = true;
+            d.tourJoue = false;
             d.indexTour = 0;
             d.tour = ordre[0];
             return d;
@@ -1061,7 +1067,8 @@
           const prochainIndex = ((d.indexTour || 0) + 1) % ordre.length;
           d.indexTour = prochainIndex;
           d.tour = ordre[prochainIndex];
-    
+          d.tourJoue = false;
+          
           return d;
         });
     
@@ -1104,45 +1111,48 @@
     await validerReponseJeu3(false);
   });
 
-   async function validerReponseJeu3(bonne) {
-  const partieRef = ref(db, "partie/jeu3");
-  const snap = await get(partieRef);
-  const d = snap.val() || {};
-  const q = d.questionEnCours;
-
-  if (!q) {
-    statut.textContent = "Aucune question à valider.";
-    return;
+  async function validerReponseJeu3(bonne) {
+    const partieRef = ref(db, "partie/jeu3");
+    const snap = await get(partieRef);
+    const d = snap.val() || {};
+    const q = d.questionEnCours;
+  
+    if (!q) {
+      statut.textContent = "Aucune question à valider.";
+      return;
+    }
+  
+    const equipeJoueur = q.equipeCle || "";
+    const equipeTheme = d.cases?.[q.numero]?.equipeCle || "";
+  
+    const changements = {
+      "partie/jeu3/questionEnCours": null
+    };
+  
+    if (bonne) {
+      changements[`partie/jeu3/cases/${q.numero}/joue`] = true;
+  
+      const points = equipeJoueur === equipeTheme ? 2 : 4;
+      const scoreRef = ref(db, `partie/scores/${equipeJoueur}`);
+      const scoreActuel = (await get(scoreRef)).val() || {};
+  
+      changements[`partie/scores/${equipeJoueur}/nom`] =
+        scoreActuel.nom || d.tour?.equipe || "Équipe";
+      changements[`partie/scores/${equipeJoueur}/points`] =
+        (scoreActuel.points || 0) + points;
+  
+      statut.textContent =
+        `Bonne réponse : +${points} points. Clique sur Suivant pour passer au joueur suivant.`;
+    } else {
+      // La case n'est pas marquée jouée : elle reste disponible.
+      changements[`partie/jeu3/cases/${q.numero}/joue`] = false;
+  
+      statut.textContent =
+        "Mauvaise réponse : 0 point. Clique sur Suivant pour passer au joueur suivant.";
+    }
+  
+    await update(ref(db), changements);
   }
-
-  const changements = {
-    questionEnCours: null
-  };
-
-  if (bonne) {
-    changements[`cases/${q.numero}/joue`] = true;
-
-    // Même équipe que celle ayant proposé le thème : 2 points.
-    // Thème d’une autre équipe : 4 points.
-    const points = q.equipeCle && q.equipeCle === d.tour?.equipeCle ? 2 : 4;
-    const scoreRef = ref(db, `partie/scores/${d.tour?.equipeCle || "sans-equipe"}`);
-    const scoreSnap = await get(scoreRef);
-    const scoreActuel = scoreSnap.val() || {};
-
-    changements[`/partie/scores/${d.tour?.equipeCle || "sans-equipe"}/nom`] =
-      scoreActuel.nom || d.tour?.equipe || "Équipe";
-    changements[`/partie/scores/${d.tour?.equipeCle || "sans-equipe"}/points`] =
-      (scoreActuel.points || 0) + points;
-
-    statut.textContent = `Bonne réponse : +${points} points. Clique sur Suivant pour passer au joueur suivant.`;
-  } else {
-    // La case reste jouable et se recache.
-    changements[`cases/${q.numero}/joue`] = false;
-    statut.textContent = "Mauvaise réponse : 0 point. Clique sur Suivant pour passer au joueur suivant.";
-  }
-
-  await update(ref(db, "partie/jeu3"), changements);
-}
     
   </script>
 </body>
