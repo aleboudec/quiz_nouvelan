@@ -189,7 +189,7 @@
     <section id="vue-accueil" class="vue active">
       <header class="entete">
         <p>Régie animateur</p>
-        <h1>Quiz d’Alani 🎤</h1>
+        <h1>Quiz d’Alanz 🎤</h1>
       </header>
 
       <section class="commandes" aria-label="Commandes de gestion">
@@ -886,9 +886,12 @@
 
     // Les boutons suivent l'état réel de la partie (même après un rechargement).
     onValue(ref(db, "partie/etat"), (snapshot) => {
-      const enJeu1 = snapshot.val() === "jeu_1_lance";
+      const etat = snapshot.val();
+      const enJeu1 = etat === "jeu_1_lance";
+      const enJeu3 = etat === "jeu_3_lance";
+      
       const enJeu = enJeu1 || snapshot.val() === "jeu_2_lance" || snapshot.val() === "jeu_3_lance";
-      menuJeux.style.display = enJeu1 ? "none" : "grid";
+      menuJeux.style.display = enJeu1 || enJeu3 ? "none" : "grid";
       controlesJeu1.style.display = enJeu1 ? "grid" : "none";
       const enJeu3 = snapshot.val() === "jeu_3_lance";
       document.getElementById("controles-jeu3").style.display =
@@ -1064,11 +1067,21 @@
           }
     
           // Les clics suivants passent au joueur suivant.
+          // La partie se termine quand toutes les cases sont révélées.
+          const toutesJouees = Object.values(d.cases).every(c => c?.joue === true);
+          
+          if (toutesJouees) {
+            d.phase = "fin";
+            d.tour = null;
+            d.tourJoue = true;
+            return d;
+          }
+          
+          // Sinon, passe au joueur suivant.
           const prochainIndex = ((d.indexTour || 0) + 1) % ordre.length;
           d.indexTour = prochainIndex;
           d.tour = ordre[prochainIndex];
           d.tourJoue = false;
-          
           return d;
         });
     
@@ -1122,8 +1135,8 @@
       return;
     }
   
-    const equipeJoueur = q.equipeCle || "";
-    const equipeTheme = d.cases?.[q.numero]?.equipeCle || "";
+    const equipeJoueur = q.equipeCleJoueur || "";
+    const equipeTheme = q.equipeCleTheme || "";
   
     const changements = {
       "partie/jeu3/questionEnCours": null
