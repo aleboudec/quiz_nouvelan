@@ -189,7 +189,7 @@
     <section id="vue-accueil" class="vue active">
       <header class="entete">
         <p>Régie animateur</p>
-        <h1>Quiz d’Alanu 🎤</h1>
+        <h1>Quiz d’Alani 🎤</h1>
       </header>
 
       <section class="commandes" aria-label="Commandes de gestion">
@@ -996,19 +996,27 @@
   }
 });
 
-   const boutonCacher = document.getElementById("cacher-themes");
-  const texteCacher = boutonCacher.querySelector("strong");
-  
-  onValue(ref(db, "partie/jeu3/themesAffiches"), (snap) => {
-    texteCacher.textContent = snap.val() === true ? "🙈 Cacher les thèmes" : "👁️ Afficher les thèmes";
-  });
-  
-  boutonCacher.addEventListener("click", async () => {
-    const snap = await get(ref(db, "partie/jeu3/themesAffiches"));
-    const nouvelEtat = snap.val() !== true;
-    await set(ref(db, "partie/jeu3/themesAffiches"), nouvelEtat);
-    statut.textContent = nouvelEtat ? "Thèmes affichés sur l'écran." : "Thèmes masqués sur l'écran.";
-  });
+      const boutonCacher = document.getElementById("cacher-themes");
+    const texteCacher = boutonCacher.querySelector("strong");
+    let themesVisibles = false;
+
+    onValue(ref(db, "partie/jeu3/themesAffiches"), (snap) => {
+      themesVisibles = snap.val() === true;
+      texteCacher.textContent = themesVisibles ? "🙈 Cacher les thèmes" : "👁️ Afficher les thèmes";
+    });
+
+    boutonCacher.addEventListener("click", async () => {
+      boutonCacher.disabled = true;
+      try {
+        await set(ref(db, "partie/jeu3/themesAffiches"), !themesVisibles);
+        statut.textContent = !themesVisibles ? "Thèmes affichés sur l'écran." : "Thèmes masqués sur l'écran.";
+      } catch (e) {
+        console.error(e);
+        statut.textContent = "Erreur : " + e.message;
+      } finally {
+        boutonCacher.disabled = false;
+      }
+    });
 
    document.getElementById("suivant-jeu3").addEventListener("click", async (event) => {
   const bouton = event.currentTarget;
