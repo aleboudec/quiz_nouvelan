@@ -31,7 +31,10 @@
       transform-style: preserve-3d;
     }
 
-    .case.joue .case-inner { transform: rotateY(180deg); }
+    .case.joue .case-inner,
+    #grille.themes-visibles .case-inner {
+      transform: rotateY(180deg);
+    }
 
     .case-face {
       position: absolute;
@@ -73,7 +76,7 @@
   </style>
 </head>
 <body>
-  <h1>★ Le Grand Concoursa ★</h1>
+  <h1>★ Le Grand Concoursi ★</h1>
   <div id="contenu"></div>
 
   <script type="module">
@@ -133,6 +136,7 @@
     grille.id = "grille";
     grille.style.gridTemplateColumns = `repeat(${colonnes}, minmax(0, 1fr))`;
     grille.style.gridTemplateRows = `repeat(${lignes}, minmax(0, 1fr))`;
+    grille.classList.toggle("themes-visibles", d.themesAffiches === true);
     grille.classList.toggle("themes-caches", d.themesAffiches !== true);
 
     grille.innerHTML = cases.map(([num, c]) => {
