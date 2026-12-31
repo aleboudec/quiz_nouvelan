@@ -18,7 +18,7 @@
   </style>
 </head>
 <body>
-  <h1>🏆 Grand Concourz</h1>
+  <h1>🏆 Grand Concourl</h1>
   <div id="contenu"><p class="msg">Chargement…</p></div>
 
   <script type="module">
@@ -91,6 +91,8 @@
      // Phase tableau.
       const cases = d.cases || {};
       const estMonTour = d.tour?.joueurId === joueurId;
+      message.textContent =
+  `Tour de ${d.tour?.pseudo || "…"} — ID du tour : ${d.tour?.joueurId || "aucun"} — ID de ce téléphone : ${joueurId || "aucun"}`;
       const selectionEnAttente = d.questionEnCours !== null &&
                                  d.questionEnCours !== undefined;
       
