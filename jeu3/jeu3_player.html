@@ -141,7 +141,9 @@
   
       // Un seul choix tant que la régie n’a pas validé.
       if (d.questionEnCours) return;
-  
+
+      if (d.tourJoue === true) return;
+      
       // Seul le joueur désigné peut choisir.
       if (d.tour.joueurId !== joueurId) return;
   
@@ -162,7 +164,7 @@
         question: q.question,
         reponse: q.reponse
       };
-  
+      d.tourJoue = true;
       return d;
     });
   
