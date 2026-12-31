@@ -189,7 +189,7 @@
     <section id="vue-accueil" class="vue active">
       <header class="entete">
         <p>Régie animateur</p>
-        <h1>Quiz d’Alan 🎤</h1>
+        <h1>Quiz d’Alanouille 🎤</h1>
       </header>
 
       <section class="commandes" aria-label="Commandes de gestion">
@@ -963,21 +963,50 @@
       });
 
     // Cases : 3 par joueur ayant choisi un thème
-    const choisis = Object.entries(joueurs).filter(([, j]) => j.theme !== undefined);
-    const cases = {};
-    let numero = 1;
+    // Crée les cases, puis mélange leur ordre pour disperser les thèmes.
+    const choisis = Object.entries(joueurs)
+      .filter(([, j]) => j.theme !== undefined);
+    
+    const cartes = [];
+    
     choisis.forEach(([id, j]) => {
       for (let k = 0; k < 3; k++) {
-        cases[numero] = {
+        cartes.push({
           theme: j.theme,
           couleur: infosJoueur[id]?.couleur || "#44448a",
           equipe: infosJoueur[id]?.equipe || "",
           joueurId: id,
           joue: false,
           equipeCle: infosJoueur[id]?.cle || ""
-        };
-        numero++;
+        });
       }
+    });
+    
+    // Mélange jusqu’à éviter trois cases consécutives du même thème.
+    function melanger(tableau) {
+      for (let i = tableau.length - 1; i > 0; i--) {
+        const k = Math.floor(Math.random() * (i + 1));
+        [tableau[i], tableau[k]] = [tableau[k], tableau[i]];
+      }
+    }
+    
+    let essais = 0;
+    while (essais < 10000) {
+      melanger(cartes);
+      essais++;
+    
+      const troisIdentiquesConsecutives = cartes.some((carte, index) =>
+        index >= 2 &&
+        cartes[index - 1].theme === carte.theme &&
+        cartes[index - 2].theme === carte.theme
+      );
+    
+      if (!troisIdentiquesConsecutives) break;
+    }
+    
+    const cases = {};
+    cartes.forEach((carte, index) => {
+      cases[index + 1] = carte;
     });
 
     // Ordre des tours : équipes par score décroissant, puis chaque équipe à tour de rôle
@@ -1144,27 +1173,36 @@
       "partie/jeu3/questionEnCours": null
     };
   
-    if (bonne) {
-      changements[`partie/jeu3/cases/${q.numero}/joue`] = true;
+     if (bonne) {
+    changements[`partie/jeu3/cases/${q.numero}/joue`] = true;
   
-      const points = equipeJoueur === equipeTheme ? 2 : 4;
-      const scoreRef = ref(db, `partie/scores/${equipeJoueur}`);
-      const scoreActuel = (await get(scoreRef)).val() || {};
+    const points = equipeJoueur === equipeTheme ? 2 : 4;
+    const scoreRef = ref(db, `partie/scores/${equipeJoueur}`);
+    const scoreActuel = (await get(scoreRef)).val() || {};
   
-      changements[`partie/scores/${equipeJoueur}/nom`] =
-        scoreActuel.nom || d.tour?.equipe || "Équipe";
-      changements[`partie/scores/${equipeJoueur}/points`] =
-        (scoreActuel.points || 0) + points;
+    changements[`partie/scores/${equipeJoueur}/nom`] =
+      scoreActuel.nom || d.tour?.equipe || "Équipe";
+    changements[`partie/scores/${equipeJoueur}/points`] =
+      (scoreActuel.points || 0) + points;
   
+    const autresCasesRestantes = Object.entries(d.cases || {}).some(
+      ([numero, c]) => numero !== String(q.numero) && c?.joue !== true
+    );
+  
+    if (!autresCasesRestantes) {
+      changements["partie/jeu3/phase"] = "fin";
+      changements["partie/jeu3/tour"] = null;
+      changements["partie/jeu3/tourJoue"] = true;
+      statut.textContent = `Bonne réponse : +${points} points. La partie est terminée ! 🎉`;
+    } else {
       statut.textContent =
         `Bonne réponse : +${points} points. Clique sur Suivant pour passer au joueur suivant.`;
-    } else {
-      // La case n'est pas marquée jouée : elle reste disponible.
-      changements[`partie/jeu3/cases/${q.numero}/joue`] = false;
-  
-      statut.textContent =
-        "Mauvaise réponse : 0 point. Clique sur Suivant pour passer au joueur suivant.";
     }
+  } else {
+    changements[`partie/jeu3/cases/${q.numero}/joue`] = false;
+    statut.textContent =
+      "Mauvaise réponse : 0 point. Clique sur Suivant pour passer au joueur suivant.";
+  }
   
     await update(ref(db), changements);
   }
