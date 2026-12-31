@@ -160,7 +160,30 @@
       const questions = QUESTIONS_JEU3[c.theme] || [];
       if (questions.length === 0) return;
   
-      const q = questions[Math.floor(Math.random() * questions.length)];
+      // Questions déjà posées pour ce thème
+      d.questionsUtilisees ||= {};
+      
+      const themeCle = String(c.theme);
+      const utilisees = d.questionsUtilisees[themeCle] || [];
+      
+      let disponibles = questions
+        .map((_, index) => index)
+        .filter(index => !utilisees.includes(index));
+      
+      // Quand toutes les questions du thème ont été posées,
+      // on recommence un nouveau cycle.
+      if (disponibles.length === 0) {
+        disponibles = questions.map((_, index) => index);
+        d.questionsUtilisees[themeCle] = [];
+      }
+      
+      const indexQuestion =
+        disponibles[Math.floor(Math.random() * disponibles.length)];
+      
+      d.questionsUtilisees[themeCle] ||= [];
+      d.questionsUtilisees[themeCle].push(indexQuestion);
+      
+      const q = questions[indexQuestion];
   
       d.questionEnCours = {
         numero,
