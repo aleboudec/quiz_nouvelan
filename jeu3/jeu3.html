@@ -76,13 +76,12 @@
   </style>
 </head>
 <body>
-  <h1>★ Le Grand Concoursa ★</h1>
+  <h1>★ Le Grand Concourz ★</h1>
   <div id="contenu"></div>
 
   <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
   import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js";
-  import { QUESTIONS_JEU3 } from "./questions.js";
   const firebaseConfig = {
     apiKey: "AIzaSyB-Hv3dU-vu8B0I0IAk3AUdIiqv1Ykmn4x8",
     authDomain: "nouvelan-a256f.firebaseapp.com",
@@ -157,6 +156,7 @@
     document.getElementById("question-en-cours")?.remove();
     if (d.questionEnCours) {
       const blocQuestion = document.createElement("div");
+      blocQuestion.id = "question-en-cours";
       blocQuestion.style.cssText =
         "position:fixed; inset:0; z-index:10; display:grid; place-items:center;" +
         "padding:5vw; background:rgba(10,10,30,.88); text-align:center;";
