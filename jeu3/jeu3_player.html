@@ -18,7 +18,7 @@
   </style>
 </head>
 <body>
-  <h1>🏆 Grand Concourx</h1>
+  <h1>🏆 Grand Concouroiille</h1>
   <div id="contenu"><p class="msg">Chargement…</p></div>
 
   <script type="module">
@@ -63,6 +63,10 @@
       const d = snap.val();
       if (!d || !joueurId) return;
       const moi = d.joueurs?.[joueurId];
+      if (d.phase === "fin") {
+        contenu.innerHTML = '<p class="msg">🎉 La partie est terminée !</p>';
+        return;
+      }
 
       // Tableau visible sur le téléphone seulement après « Suivant » de la régie.
       const tableauVisible = d.tableauPlayer === true;
