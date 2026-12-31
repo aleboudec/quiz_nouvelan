@@ -189,7 +189,7 @@
     <section id="vue-accueil" class="vue active">
       <header class="entete">
         <p>Régie animateur</p>
-        <h1>Quiz d’Alana 🎤</h1>
+        <h1>Quiz d’Alan mec 🎤</h1>
       </header>
 
       <section class="commandes" aria-label="Commandes de gestion">
@@ -301,6 +301,9 @@
           </button>
            <button class="bouton bouton-jeu" id="quitter-jeu3" type="button">
             <span class="texte-bouton"><strong>Quitter le jeu 🚪</strong></span>
+          </button>
+          <button class="bouton bouton-jeu" id="terminer-jeu3" type="button">
+            <span class="texte-bouton"><strong>🏁 Terminer le jeu</strong></span>
           </button>
         </div>
         <div id="question-regie" style="display:none; margin-top:12px; text-align:center;">
@@ -1155,6 +1158,24 @@
    boutonMauvaise.addEventListener("click", async () => {
     await validerReponseJeu3(false);
   });
+
+  document.getElementById("terminer-jeu3").addEventListener("click", async () => {
+  if (!confirm("Terminer la partie maintenant ? Les scores seront conservés.")) return;
+
+  try {
+    await update(ref(db, "partie/jeu3"), {
+      phase: "fin",
+      tour: null,
+      questionEnCours: null,
+      tourJoue: true
+    });
+
+    statut.textContent = "Jeu 3 terminé. Les scores sont conservés.";
+  } catch (error) {
+    console.error(error);
+    statut.textContent = "Impossible de terminer le jeu : " + error.message;
+  }
+});
 
   async function validerReponseJeu3(bonne) {
     const partieRef = ref(db, "partie/jeu3");
